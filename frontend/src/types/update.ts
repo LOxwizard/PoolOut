@@ -7,6 +7,8 @@ export interface UpdateSessionSummary {
   neededSkills: string[];
 }
 
+export type PersonalizedMatchReason = 'connection' | 'my-session' | 'skill';
+
 export interface UpdateDto {
   id: string;
   session: UpdateSessionSummary;
@@ -14,6 +16,8 @@ export interface UpdateDto {
   title: string;
   content: string;
   tags: string[];
+  matchReasons?: PersonalizedMatchReason[];
+  matchedSkills?: string[];
   createdAt: string;
   updatedAt: string;
 }

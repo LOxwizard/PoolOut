@@ -4,6 +4,7 @@ import { validate } from '../../middleware/validate';
 import {
   createUpdateController,
   deleteUpdateController,
+  listPersonalizedUpdatesController,
   listUpdatesController,
 } from './updates.controller';
 import {
@@ -18,6 +19,12 @@ updatesRouter.get(
   '/',
   validate({ query: listUpdatesQuerySchema }),
   listUpdatesController
+);
+updatesRouter.get(
+  '/personalized',
+  requireAuth,
+  validate({ query: listUpdatesQuerySchema }),
+  listPersonalizedUpdatesController
 );
 updatesRouter.post(
   '/',

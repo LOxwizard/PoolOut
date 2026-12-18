@@ -95,6 +95,29 @@ export function UpdateCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {update.matchReasons && update.matchReasons.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {update.matchReasons.includes('connection') && (
+              <Badge variant="outline" className="text-xs">
+                Connected
+              </Badge>
+            )}
+            {update.matchReasons.includes('my-session') && (
+              <Badge variant="outline" className="text-xs">
+                Your session
+              </Badge>
+            )}
+            {update.matchReasons.includes('skill') && (
+              <Badge variant="outline" className="text-xs">
+                Matches:{' '}
+                {update.matchedSkills && update.matchedSkills.length > 0
+                  ? update.matchedSkills.join(', ')
+                  : 'Your skills'}
+              </Badge>
+            )}
+          </div>
+        )}
+
         <p className="text-sm leading-relaxed whitespace-pre-wrap">
           {update.content}
         </p>

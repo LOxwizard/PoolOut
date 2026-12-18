@@ -4,12 +4,22 @@ import { validate } from '../../middleware/validate';
 import {
   getMeController,
   getPublicProfileController,
+  listUsersController,
   updateMeController,
 } from './users.controller';
-import { updateProfileBodySchema, userIdParamSchema } from './users.schema';
+import {
+  listUsersQuerySchema,
+  updateProfileBodySchema,
+  userIdParamSchema,
+} from './users.schema';
 
 export const usersRouter = Router();
 
+usersRouter.get(
+  '/',
+  validate({ query: listUsersQuerySchema }),
+  listUsersController
+);
 usersRouter.get('/me', requireAuth, getMeController);
 usersRouter.patch(
   '/me',

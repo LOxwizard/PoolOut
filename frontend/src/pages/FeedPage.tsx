@@ -19,6 +19,7 @@ import { UpdateCard } from '@/features/updates/UpdateCard';
 import { UpdateComposerForm } from '@/features/updates/UpdateComposerForm';
 import {
   useDeleteUpdate,
+  usePersonalizedFeed,
   useUpdatesFeed,
 } from '@/features/updates/updateApi';
 
@@ -83,21 +84,35 @@ function ClerkFeedComposerAndList({
   onResetFilters: () => void;
 }) {
   const { isLoaded, isSignedIn } = useAuth();
+  const [feedTab, setFeedTab] = useState<'for-you' | 'all'>('for-you');
   const { data: currentUser } = useCurrentUser();
   const { data: mySessions } = useMySessions(isLoaded && Boolean(isSignedIn));
   const deleteUpdate = useDeleteUpdate();
+
+  const canPersonalize = isLoaded && Boolean(isSignedIn);
+  const activeTab = canPersonalize ? feedTab : 'all';
 
   const leadableSessions = (mySessions ?? []).filter(
     (s) =>
       currentUser && s.lead.id === currentUser.id && s.status !== 'closed'
   );
 
-  const { data, isPending, isError, error, refetch } = useUpdatesFeed({
+  const filterParams = {
     page,
     limit: 15,
     q: searchQuery.trim() || undefined,
     tag: tagFilter.trim() || undefined,
-  });
+  };
+
+  const personalizedQuery = usePersonalizedFeed(
+    filterParams,
+    activeTab === 'for-you'
+  );
+  const allUpdatesQuery = useUpdatesFeed(filterParams, activeTab === 'all');
+
+  const activeQuery =
+    activeTab === 'for-you' ? personalizedQuery : allUpdatesQuery;
+  const { data, isPending, isError, error, refetch } = activeQuery;
 
   const totalPages = data
     ? Math.max(1, Math.ceil(data.meta.total / data.meta.limit))
@@ -105,6 +120,40 @@ function ClerkFeedComposerAndList({
 
   return (
     <div className="space-y-6">
+      {canPersonalize && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={activeTab === 'for-you' ? 'default' : 'outline'}
+              onClick={() => {
+                setFeedTab('for-you');
+                onPageChange(1);
+              }}
+            >
+              For You
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={activeTab === 'all' ? 'default' : 'outline'}
+              onClick={() => {
+                setFeedTab('all');
+                onPageChange(1);
+              }}
+            >
+              All Updates
+            </Button>
+          </div>
+          <p className="text-muted-foreground text-xs">
+            {activeTab === 'for-you'
+              ? 'Ranked from your connections, sessions, and profile skills.'
+              : 'Showing the latest public build updates across PoolOut.'}
+          </p>
+        </div>
+      )}
+
       {isComposerOpen && leadableSessions.length > 0 && (
         <UpdateComposerForm
           availableSessions={leadableSessions}
@@ -123,6 +172,11 @@ function ClerkFeedComposerAndList({
         error={error}
         currentUserId={currentUser?.id}
         isDeleting={deleteUpdate.isPending}
+        isPersonalizedEmpty={activeTab === 'for-you'}
+        onSwitchToAll={() => {
+          setFeedTab('all');
+          onPageChange(1);
+        }}
         onDelete={(updateId) => deleteUpdate.mutate(updateId)}
         onRetry={() => {
           void refetch();
@@ -186,6 +240,8 @@ function FeedResults({
   error,
   currentUserId,
   isDeleting = false,
+  isPersonalizedEmpty = false,
+  onSwitchToAll,
   onDelete,
   onRetry,
   onResetFilters,
@@ -204,6 +260,8 @@ function FeedResults({
   error: unknown;
   currentUserId?: string;
   isDeleting?: boolean;
+  isPersonalizedEmpty?: boolean;
+  onSwitchToAll?: () => void;
   onDelete?: (updateId: string) => void;
   onRetry: () => void;
   onResetFilters: () => void;
@@ -240,6 +298,35 @@ function FeedResults({
   }
 
   if (items.length === 0) {
+    if (isPersonalizedEmpty) {
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              Your personalized feed is warming up
+            </CardTitle>
+            <CardDescription>
+              Connect with students in the network, add skills on your profile,
+              or join a session to tailor updates for you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button asChild size="sm">
+              <Link to="/network">Explore network</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/profile">Update skills</Link>
+            </Button>
+            {onSwitchToAll && (
+              <Button variant="ghost" size="sm" onClick={onSwitchToAll}>
+                Browse all updates
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      );
+    }
+
     return (
       <Card>
         <CardHeader>

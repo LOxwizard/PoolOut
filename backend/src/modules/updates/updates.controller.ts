@@ -6,7 +6,12 @@ import type {
   ListUpdatesQuery,
   UpdateIdParam,
 } from './updates.schema';
-import { createUpdate, deleteUpdate, listUpdates } from './updates.service';
+import {
+  createUpdate,
+  deleteUpdate,
+  listPersonalizedUpdates,
+  listUpdates,
+} from './updates.service';
 
 export async function listUpdatesController(
   req: Request,
@@ -14,6 +19,16 @@ export async function listUpdatesController(
 ): Promise<void> {
   const query = req.query as unknown as ListUpdatesQuery;
   const result = await listUpdates(query);
+  sendSuccess(res, result.items, 200, result.meta);
+}
+
+export async function listPersonalizedUpdatesController(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const { userId } = getAuthContext(req);
+  const query = req.query as unknown as ListUpdatesQuery;
+  const result = await listPersonalizedUpdates(userId, query);
   sendSuccess(res, result.items, 200, result.meta);
 }
 

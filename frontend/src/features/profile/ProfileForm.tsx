@@ -28,6 +28,7 @@ export interface ProfileFormProps {
 function toDefaultValues(user: UserDto): ProfileFormValues {
   return {
     name: user.name,
+    headline: user.headline ?? '',
     college: user.college,
     branch: user.branch,
     graduationYear:
@@ -35,6 +36,10 @@ function toDefaultValues(user: UserDto): ProfileFormValues {
     skills: user.skills,
     bio: user.bio,
     avatarUrl: user.avatarUrl,
+    github: user.socialLinks?.github ?? '',
+    linkedin: user.socialLinks?.linkedin ?? '',
+    portfolio: user.socialLinks?.portfolio ?? '',
+    x: user.socialLinks?.x ?? '',
   };
 }
 
@@ -59,6 +64,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
   const onSubmit = (values: ProfileFormValues) => {
     updateProfile.mutate({
       name: values.name,
+      headline: values.headline,
       college: values.college,
       branch: values.branch,
       graduationYear:
@@ -66,16 +72,22 @@ export function ProfileForm({ user }: ProfileFormProps) {
       skills: values.skills,
       bio: values.bio,
       avatarUrl: values.avatarUrl,
+      socialLinks: {
+        github: values.github,
+        linkedin: values.linkedin,
+        portfolio: values.portfolio,
+        x: values.x,
+      },
     });
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Student Profile</CardTitle>
+        <CardTitle>Student Portfolio Profile</CardTitle>
         <CardDescription>
-          Share your academic background and skills so project leads and
-          collaborators can connect with you.
+          Showcase your skills, academic background, and portfolio links so
+          peers and project leads can connect with you.
         </CardDescription>
       </CardHeader>
 
@@ -91,6 +103,21 @@ export function ProfileForm({ user }: ProfileFormProps) {
               />
               {errors.name && (
                 <p className="text-destructive text-xs">{errors.name.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-headline">Portfolio Headline</Label>
+              <Input
+                id="profile-headline"
+                maxLength={120}
+                placeholder="Full-Stack Builder · ML & Embedded Systems"
+                {...register('headline')}
+              />
+              {errors.headline && (
+                <p className="text-destructive text-xs">
+                  {errors.headline.message}
+                </p>
               )}
             </div>
 
@@ -138,21 +165,84 @@ export function ProfileForm({ user }: ProfileFormProps) {
                 </p>
               )}
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-avatar">Avatar URL (optional)</Label>
+              <Input
+                id="profile-avatar"
+                type="url"
+                placeholder="https://..."
+                {...register('avatarUrl')}
+              />
+              {errors.avatarUrl && (
+                <p className="text-destructive text-xs">
+                  {errors.avatarUrl.message}
+                </p>
+              )}
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="profile-avatar">Avatar URL (optional)</Label>
-            <Input
-              id="profile-avatar"
-              type="url"
-              placeholder="https://..."
-              {...register('avatarUrl')}
-            />
-            {errors.avatarUrl && (
-              <p className="text-destructive text-xs">
-                {errors.avatarUrl.message}
-              </p>
-            )}
+          <div className="space-y-3 border-t pt-4">
+            <h2 className="text-sm font-medium">Social & Portfolio Links</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="profile-github">GitHub URL</Label>
+                <Input
+                  id="profile-github"
+                  type="url"
+                  placeholder="https://github.com/username"
+                  {...register('github')}
+                />
+                {errors.github && (
+                  <p className="text-destructive text-xs">
+                    {errors.github.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="profile-linkedin">LinkedIn URL</Label>
+                <Input
+                  id="profile-linkedin"
+                  type="url"
+                  placeholder="https://linkedin.com/in/username"
+                  {...register('linkedin')}
+                />
+                {errors.linkedin && (
+                  <p className="text-destructive text-xs">
+                    {errors.linkedin.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="profile-portfolio">Portfolio Website</Label>
+                <Input
+                  id="profile-portfolio"
+                  type="url"
+                  placeholder="https://yourportfolio.dev"
+                  {...register('portfolio')}
+                />
+                {errors.portfolio && (
+                  <p className="text-destructive text-xs">
+                    {errors.portfolio.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="profile-x">X / Twitter URL</Label>
+                <Input
+                  id="profile-x"
+                  type="url"
+                  placeholder="https://x.com/username"
+                  {...register('x')}
+                />
+                {errors.x && (
+                  <p className="text-destructive text-xs">{errors.x.message}</p>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="space-y-2">

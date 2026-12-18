@@ -20,6 +20,7 @@ export interface PopulatedSessionSummaryRef {
   title?: string;
   status?: SessionStatus;
   neededSkills?: string[];
+  techStack?: string[];
 }
 
 export interface PopulatedUpdateLean {
@@ -40,6 +41,8 @@ export interface UpdateSessionSummary {
   neededSkills: string[];
 }
 
+export type PersonalizedMatchReason = 'connection' | 'my-session' | 'skill';
+
 export interface UpdateDto {
   id: string;
   session: UpdateSessionSummary;
@@ -47,6 +50,8 @@ export interface UpdateDto {
   title: string;
   content: string;
   tags: string[];
+  matchReasons?: PersonalizedMatchReason[];
+  matchedSkills?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -96,7 +101,13 @@ export const ProjectUpdateModel = model<IProjectUpdate>(
   projectUpdateSchema
 );
 
-export function toUpdateDto(doc: PopulatedUpdateLean): UpdateDto {
+export function toUpdateDto(
+  doc: PopulatedUpdateLean,
+  personalization?: {
+    matchReasons: PersonalizedMatchReason[];
+    matchedSkills: string[];
+  }
+): UpdateDto {
   const sessionRef = doc.sessionId;
   const authorRef = doc.authorId;
 
@@ -118,6 +129,12 @@ export function toUpdateDto(doc: PopulatedUpdateLean): UpdateDto {
     title: doc.title,
     content: doc.content,
     tags: doc.tags,
+    ...(personalization
+      ? {
+          matchReasons: personalization.matchReasons,
+          matchedSkills: personalization.matchedSkills,
+        }
+      : {}),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };

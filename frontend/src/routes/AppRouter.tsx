@@ -6,6 +6,7 @@ import { CollaborationsPage } from '@/pages/CollaborationsPage';
 import { CreateSessionPage } from '@/pages/CreateSessionPage';
 import { FeedPage } from '@/pages/FeedPage';
 import { HomePage } from '@/pages/HomePage';
+import { NetworkPage } from '@/pages/NetworkPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { PublicProfilePage } from '@/pages/PublicProfilePage';
@@ -21,6 +22,7 @@ export function AppRouter() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/feed" element={<FeedPage />} />
+          <Route path="/network" element={<NetworkPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
           <Route
             path="/sessions/new"

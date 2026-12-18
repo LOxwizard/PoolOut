@@ -1,6 +1,9 @@
 import { createClerkClient } from '@clerk/express';
 import { env } from '../../config/env';
 import { AppError } from '../../utils/AppError';
+import type { PaginationMeta } from '../../utils/apiResponse';
+import { escapeRegex, normalizeUniqueTags } from '../../utils/commonSchemas';
+import { ConnectionModel } from '../connections/connections.model';
 import {
   type PublicUserDto,
   type UserDto,
@@ -9,7 +12,7 @@ import {
   toPublicUserDto,
   toUserDto,
 } from './users.model';
-import type { UpdateProfileInput } from './users.schema';
+import type { ListUsersQuery, UpdateProfileInput } from './users.schema';
 
 const clerkClient = createClerkClient({
   secretKey: env.CLERK_SECRET_KEY,
@@ -54,23 +57,11 @@ async function fetchClerkSeedData(clerkUserId: string): Promise<ClerkSeedData> {
   }
 }
 
-function normalizeSkills(skills: string[]): string[] {
-  const seen = new Set<string>();
-  const normalized: string[] = [];
-
-  for (const raw of skills) {
-    const trimmed = raw.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const key = trimmed.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      normalized.push(trimmed);
-    }
-  }
-
-  return normalized;
+async function getConnectionCount(userId: string): Promise<number> {
+  return ConnectionModel.countDocuments({
+    status: 'accepted',
+    $or: [{ requesterId: userId }, { recipientId: userId }],
+  });
 }
 
 export async function findOrCreateUserByClerkId(
@@ -107,7 +98,6 @@ export async function findOrCreateUserByClerkId(
 
     return toUserDto(created);
   } catch (error: unknown) {
-    // Handle rare race condition on simultaneous first requests
     if (
       typeof error === 'object' &&
       error !== null &&
@@ -124,12 +114,15 @@ export async function findOrCreateUserByClerkId(
 }
 
 export async function getUserById(userId: string): Promise<UserDto> {
-  const user = await UserModel.findById(userId).lean<UserLean | null>();
+  const [user, connectionCount] = await Promise.all([
+    UserModel.findById(userId).lean<UserLean | null>(),
+    getConnectionCount(userId),
+  ]);
   if (!user) {
     throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
   }
 
-  return toUserDto(user);
+  return toUserDto(user, connectionCount);
 }
 
 export async function updateCurrentUser(
@@ -145,6 +138,9 @@ export async function updateCurrentUser(
   if (input.avatarUrl !== undefined) {
     setFields.avatarUrl = input.avatarUrl;
   }
+  if (input.headline !== undefined) {
+    setFields.headline = input.headline;
+  }
   if (input.college !== undefined) {
     setFields.college = input.college;
   }
@@ -152,10 +148,24 @@ export async function updateCurrentUser(
     setFields.branch = input.branch;
   }
   if (input.skills !== undefined) {
-    setFields.skills = normalizeSkills(input.skills);
+    setFields.skills = normalizeUniqueTags(input.skills);
   }
   if (input.bio !== undefined) {
     setFields.bio = input.bio;
+  }
+  if (input.socialLinks !== undefined) {
+    if (input.socialLinks.github !== undefined) {
+      setFields['socialLinks.github'] = input.socialLinks.github;
+    }
+    if (input.socialLinks.linkedin !== undefined) {
+      setFields['socialLinks.linkedin'] = input.socialLinks.linkedin;
+    }
+    if (input.socialLinks.portfolio !== undefined) {
+      setFields['socialLinks.portfolio'] = input.socialLinks.portfolio;
+    }
+    if (input.socialLinks.x !== undefined) {
+      setFields['socialLinks.x'] = input.socialLinks.x;
+    }
   }
   if (input.graduationYear === null) {
     unsetFields.graduationYear = 1;
@@ -175,23 +185,103 @@ export async function updateCurrentUser(
     updateQuery.$unset = unsetFields;
   }
 
-  const updated = await UserModel.findByIdAndUpdate(userId, updateQuery, {
-    returnDocument: 'after',
-    runValidators: true,
-  }).lean<UserLean | null>();
+  const [updated, connectionCount] = await Promise.all([
+    UserModel.findByIdAndUpdate(userId, updateQuery, {
+      returnDocument: 'after',
+      runValidators: true,
+    }).lean<UserLean | null>(),
+    getConnectionCount(userId),
+  ]);
 
   if (!updated) {
     throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
   }
 
-  return toUserDto(updated);
+  return toUserDto(updated, connectionCount);
 }
 
-export async function getPublicUserById(userId: string): Promise<PublicUserDto> {
-  const user = await UserModel.findById(userId).lean<UserLean | null>();
+export async function getPublicUserById(
+  userId: string
+): Promise<PublicUserDto> {
+  const [user, connectionCount] = await Promise.all([
+    UserModel.findById(userId).lean<UserLean | null>(),
+    getConnectionCount(userId),
+  ]);
   if (!user) {
     throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
   }
 
-  return toPublicUserDto(user);
+  return toPublicUserDto(user, connectionCount);
+}
+
+export async function listUsersDirectory(
+  query: ListUsersQuery
+): Promise<{ items: PublicUserDto[]; meta: PaginationMeta }> {
+  const filter: Record<string, unknown> = {};
+
+  if (query.skill) {
+    filter.skills = {
+      $regex: `^${escapeRegex(query.skill)}$`,
+      $options: 'i',
+    };
+  }
+
+  if (query.q) {
+    const pattern = escapeRegex(query.q);
+    filter.$or = [
+      { name: { $regex: pattern, $options: 'i' } },
+      { headline: { $regex: pattern, $options: 'i' } },
+      { college: { $regex: pattern, $options: 'i' } },
+      { branch: { $regex: pattern, $options: 'i' } },
+    ];
+  }
+
+  const skip = (query.page - 1) * query.limit;
+
+  const [docs, total] = await Promise.all([
+    UserModel.find(filter)
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(query.limit)
+      .lean<UserLean[]>(),
+    UserModel.countDocuments(filter),
+  ]);
+
+  const userIds = docs.map((d) => d._id);
+  const connectionDocs =
+    userIds.length > 0
+      ? await ConnectionModel.find({
+          status: 'accepted',
+          $or: [
+            { requesterId: { $in: userIds } },
+            { recipientId: { $in: userIds } },
+          ],
+        })
+          .select('requesterId recipientId')
+          .lean<
+            Array<{
+              requesterId: { toString(): string };
+              recipientId: { toString(): string };
+            }>
+          >()
+      : [];
+
+  const counts = new Map<string, number>();
+  for (const conn of connectionDocs) {
+    const a = conn.requesterId.toString();
+    const b = conn.recipientId.toString();
+    counts.set(a, (counts.get(a) ?? 0) + 1);
+    counts.set(b, (counts.get(b) ?? 0) + 1);
+  }
+
+  return {
+    items: docs.map((doc) =>
+      toPublicUserDto(doc, counts.get(doc._id.toString()) ?? 0)
+    ),
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+    },
+  };
 }

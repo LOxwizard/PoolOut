@@ -11,6 +11,8 @@ import type {
 export const updateQueryKeys = {
   all: ['updates'] as const,
   list: (params: UpdateListParams) => ['updates', 'list', params] as const,
+  personalized: (params: UpdateListParams) =>
+    ['updates', 'personalized', params] as const,
 };
 
 function buildUpdatesQueryString(params: UpdateListParams): string {
@@ -46,6 +48,29 @@ export function useUpdatesFeed(params: UpdateListParams, enabled = true) {
     queryFn: async (): Promise<UpdateListResult> => {
       const response = await apiRequest<UpdateDto[]>(
         `/api/updates${buildUpdatesQueryString(params)}`
+      );
+      return {
+        items: response.data,
+        meta: response.meta ?? {
+          page: params.page ?? 1,
+          limit: params.limit ?? 15,
+          total: response.data.length,
+        },
+      };
+    },
+  });
+}
+
+export function usePersonalizedFeed(params: UpdateListParams, enabled = true) {
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+
+  return useQuery({
+    queryKey: updateQueryKeys.personalized(params),
+    enabled: enabled && isLoaded && Boolean(isSignedIn),
+    queryFn: async (): Promise<UpdateListResult> => {
+      const response = await apiRequest<UpdateDto[]>(
+        `/api/updates/personalized${buildUpdatesQueryString(params)}`,
+        { getToken }
       );
       return {
         items: response.data,

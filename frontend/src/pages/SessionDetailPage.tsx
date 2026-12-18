@@ -13,6 +13,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { hasClerkPublishableKey } from '@/features/auth/clerkConfig';
 import { SessionChatButton } from '@/features/chat/OpenChatActions';
+import { ConnectButton } from '@/features/connections/ConnectButton';
 import { SessionRequestsSection } from '@/features/collaborations/SessionRequestsSection';
 import { useCurrentUser } from '@/features/profile/profileApi';
 import { SessionForm } from '@/features/sessions/SessionForm';
@@ -204,6 +205,7 @@ export function SessionDetailPage() {
         </Button>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ConnectButton targetUserId={session.lead.id} />
           <SessionChatButton session={session} />
           {clerkConfigured && (
             <LeadControls
