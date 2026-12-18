@@ -58,6 +58,24 @@ function isApiSuccessResponse<T>(value: unknown): value is ApiSuccessResponse<T>
   );
 }
 
+async function resolveBearerToken(getToken: TokenGetter): Promise<string> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const token = await getToken();
+    if (token) {
+      return token;
+    }
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 150);
+    });
+  }
+
+  throw new ApiClientError(
+    401,
+    'CLIENT_TOKEN_MISSING',
+    'Clerk session token is unavailable. Please refresh or sign in again.'
+  );
+}
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {}
@@ -70,10 +88,8 @@ export async function apiRequest<T>(
   }
 
   if (getToken) {
-    const token = await getToken();
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
+    const token = await resolveBearerToken(getToken);
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
