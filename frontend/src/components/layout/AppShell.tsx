@@ -1,7 +1,7 @@
 import { Show, SignInButton, UserButton } from "@clerk/react";
-import { Menu, Terminal } from 'lucide-react';
+import { Menu, Waves } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,20 +13,30 @@ import {
 } from '@/components/ui/sheet';
 import { ProfileCompletionBanner } from '@/features/auth/ProfileCompletionBanner';
 import { hasClerkPublishableKey } from '@/features/auth/clerkConfig';
+import { cn } from '@/lib/utils';
 
 export interface AppShellProps {
   children: ReactNode;
 }
 
 const NAV_ITEMS = [
-  { label: 'Overview', to: '/' },
-  { label: 'Sessions', to: '/sessions' },
-  { label: 'Feed', to: '/feed' },
-  { label: 'Network', to: '/network' },
-  { label: 'Requests', to: '/collaborations' },
-  { label: 'Chat', to: '/chat' },
-  { label: 'Profile', to: '/profile' },
+  { label: 'Overview', to: '/', matchPrefixes: ['/'] },
+  { label: 'Pools', to: '/pools', matchPrefixes: ['/pools', '/sessions'] },
+  { label: 'Feed', to: '/feed', matchPrefixes: ['/feed'] },
+  { label: 'Network', to: '/network', matchPrefixes: ['/network', '/users'] },
+  { label: 'Requests', to: '/collaborations', matchPrefixes: ['/collaborations'] },
+  { label: 'Chat', to: '/chat', matchPrefixes: ['/chat'] },
+  { label: 'Profile', to: '/profile', matchPrefixes: ['/profile'] },
 ] as const;
+
+function isNavItemActive(
+  pathname: string,
+  matchPrefixes: readonly string[]
+): boolean {
+  return matchPrefixes.some((prefix) =>
+    prefix === '/' ? pathname === '/' : pathname.startsWith(prefix)
+  );
+}
 
 function AuthControls() {
   if (!hasClerkPublishableKey()) {
@@ -48,35 +58,41 @@ function AuthControls() {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const { pathname } = useLocation();
+
   return (
-    <div className="bg-background text-foreground flex min-h-screen flex-col">
-      <header className="border-border/80 bg-background/95 sticky top-0 z-40 border-b backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <div className="text-foreground flex min-h-screen flex-col">
+      <header className="border-border/70 bg-background/75 sticky top-0 z-40 border-b backdrop-blur-md">
+        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link
               to="/"
-              className="flex items-center gap-2 text-base font-semibold tracking-tight"
+              className="group flex items-center gap-2.5 text-base font-semibold tracking-tight"
             >
-              <Terminal className="size-4" />
-              <span>PoolOut</span>
-              <Badge variant="secondary" className="hidden sm:inline-flex">
-                MVP
-              </Badge>
+              <span className="border-border/80 bg-secondary/80 text-foreground group-hover:border-primary/40 flex size-8 items-center justify-center rounded-lg border shadow-xs transition-colors">
+                <Waves className="size-4" />
+              </span>
+              <span className="tracking-tight">PoolOut</span>
             </Link>
 
-            <nav
-              aria-label="Primary"
-              className="hidden items-center gap-4 text-sm md:flex"
-            >
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {item.label}
-                </Link>
-              ))}
+            <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+              {NAV_ITEMS.map((item) => {
+                const active = isNavItemActive(pathname, item.matchPrefixes);
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    className={cn(
+                      'rounded-md px-3 py-1.5 text-sm transition-colors',
+                      active
+                        ? 'bg-secondary text-foreground font-medium shadow-2xs'
+                        : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
           </div>
 
@@ -102,17 +118,25 @@ export function AppShell({ children }: AppShellProps) {
                 </SheetHeader>
                 <nav
                   aria-label="Mobile"
-                  className="mt-4 flex flex-col gap-3 text-sm"
+                  className="mt-4 flex flex-col gap-1.5 text-sm"
                 >
-                  {NAV_ITEMS.map((item) => (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      className="text-muted-foreground hover:text-foreground py-1 transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
+                  {NAV_ITEMS.map((item) => {
+                    const active = isNavItemActive(pathname, item.matchPrefixes);
+                    return (
+                      <Link
+                        key={item.label}
+                        to={item.to}
+                        className={cn(
+                          'rounded-md px-3 py-2 transition-colors',
+                          active
+                            ? 'bg-secondary text-foreground font-medium'
+                            : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
                 </nav>
                 <div className="mt-4 border-t pt-4">
                   <AuthControls />

@@ -17,7 +17,7 @@ const STATUS_OPTIONS: Array<{ value: SessionStatus | 'all'; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'open', label: 'Open' },
   { value: 'in-progress', label: 'In Progress' },
-  { value: 'closed', label: 'Closed' },
+  { value: 'closed', label: 'Completed' },
 ];
 
 export function SessionFilters({
@@ -61,10 +61,10 @@ export function SessionFilters({
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 size-4" />
           <Input
-            aria-label="Search sessions"
+            aria-label="Search pools"
             value={searchQuery}
             onChange={(event) => onSearchQueryChange(event.target.value)}
-            placeholder="Search by project title or summary..."
+            placeholder="Search by pool title or summary..."
             className="pl-9"
           />
         </div>

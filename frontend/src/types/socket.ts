@@ -49,5 +49,6 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'message:new': (message: ChatMessageDto) => void;
+  'message:deleted': (payload: { roomId: string; messageId: string }) => void;
   'chat:error': (error: SocketErrorPayload) => void;
 }

@@ -1,7 +1,11 @@
+import type { Types } from 'mongoose';
 import { AppError } from '../../utils/AppError';
 import type { PaginationMeta } from '../../utils/apiResponse';
 import { escapeRegex, normalizeUniqueTags } from '../../utils/commonSchemas';
+import { ChatRoomModel, MessageModel } from '../chat/chat.model';
 import { ensureSessionChatRoomForParticipants } from '../chat/chat.service';
+import { CollaborationRequestModel } from '../collaborations/collaborations.model';
+import { ProjectUpdateModel } from '../updates/updates.model';
 import {
   type PopulatedSessionLean,
   ProjectSessionModel,
@@ -189,8 +193,52 @@ export async function updateSession(
     .lean<PopulatedSessionLean | null>();
 
   if (!updated) {
-    throw new AppError(404, 'SESSION_NOT_FOUND', 'Project session not found');
+    throw new AppError(404, 'SESSION_NOT_FOUND', 'Project pool not found');
   }
 
   return toSessionDto(updated);
+}
+
+export async function deleteSession(
+  sessionId: string,
+  requesterUserId: string
+): Promise<{ id: string }> {
+  const existing = await ProjectSessionModel.findById(sessionId)
+    .select('leadId')
+    .lean<{ _id: unknown; leadId: { toString(): string } } | null>();
+
+  if (!existing) {
+    throw new AppError(404, 'SESSION_NOT_FOUND', 'Project pool not found');
+  }
+
+  if (existing.leadId.toString() !== requesterUserId) {
+    throw new AppError(
+      403,
+      'FORBIDDEN',
+      'Only the pool lead can delete this project pool'
+    );
+  }
+
+  const rooms = await ChatRoomModel.find({
+    type: 'session',
+    sessionId,
+  })
+    .select('_id')
+    .lean<Array<{ _id: Types.ObjectId }>>();
+
+  const roomIds = rooms.map((room) => room._id);
+
+  await Promise.all([
+    roomIds.length > 0
+      ? MessageModel.deleteMany({ roomId: { $in: roomIds } })
+      : Promise.resolve(),
+    roomIds.length > 0
+      ? ChatRoomModel.deleteMany({ _id: { $in: roomIds } })
+      : Promise.resolve(),
+    CollaborationRequestModel.deleteMany({ sessionId }),
+    ProjectUpdateModel.deleteMany({ sessionId }),
+    ProjectSessionModel.deleteOne({ _id: sessionId }),
+  ]);
+
+  return { id: sessionId };
 }

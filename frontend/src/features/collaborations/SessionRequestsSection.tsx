@@ -38,7 +38,7 @@ function LeadSessionRequests({ session }: SessionRequestsSectionProps) {
           Collaboration Requests
         </h2>
         <p className="text-muted-foreground text-xs">
-          Review students requesting to join your session.
+          Review builders requesting to join your pool.
         </p>
       </div>
 
@@ -79,7 +79,7 @@ function LeadSessionRequests({ session }: SessionRequestsSectionProps) {
           <CardHeader>
             <CardTitle className="text-base">No requests yet</CardTitle>
             <CardDescription>
-              Students interested in joining this session will appear here.
+              Builders interested in joining this pool will appear here.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -125,7 +125,7 @@ function ApplicantSessionRequest({
               You are a collaborator
             </CardTitle>
             <CardDescription>
-              You have joined this project session.
+              You have joined this project pool.
             </CardDescription>
           </div>
           <Badge variant="default">Joined</Badge>
@@ -161,9 +161,10 @@ function ApplicantSessionRequest({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Session Closed</CardTitle>
+          <CardTitle className="text-base">Pool Completed</CardTitle>
           <CardDescription>
-            This project session is not accepting new collaboration requests.
+            This project pool is completed and no longer accepting new join
+            requests.
           </CardDescription>
         </CardHeader>
       </Card>

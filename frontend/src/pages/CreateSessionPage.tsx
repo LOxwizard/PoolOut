@@ -25,7 +25,7 @@ export function CreateSessionPage() {
       },
       {
         onSuccess: (created) => {
-          void navigate(`/sessions/${created.id}`);
+          void navigate(`/pools/${created.id}`);
         },
       }
     );
@@ -34,9 +34,9 @@ export function CreateSessionPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Button asChild variant="ghost" size="sm">
-        <Link to="/sessions">
+        <Link to="/pools">
           <ArrowLeft className="size-4" />
-          Back to sessions
+          Back to pools
         </Link>
       </Button>
 
@@ -47,12 +47,12 @@ export function CreateSessionPage() {
           createSession.isError
             ? createSession.error instanceof Error
               ? createSession.error.message
-              : 'Failed to create project session'
+              : 'Failed to create project pool'
             : null
         }
         onSubmit={handleSubmit}
         onCancel={() => {
-          void navigate('/sessions');
+          void navigate('/pools');
         }}
       />
     </div>

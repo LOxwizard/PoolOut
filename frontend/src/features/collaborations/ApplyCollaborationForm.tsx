@@ -64,10 +64,10 @@ export function ApplyCollaborationForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Request to Join Session</CardTitle>
+        <CardTitle className="text-base">Request to Join Pool</CardTitle>
         <CardDescription>
-          Pitch how your skills fit this project so the Project Lead can review
-          and add you.
+          Pitch how your skills fit this pool so the Pool Lead can review and
+          add you.
         </CardDescription>
       </CardHeader>
 

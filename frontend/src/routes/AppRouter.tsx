@@ -23,7 +23,16 @@ export function AppRouter() {
           <Route path="/" element={<HomePage />} />
           <Route path="/feed" element={<FeedPage />} />
           <Route path="/network" element={<NetworkPage />} />
+          <Route path="/pools" element={<SessionsPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
+          <Route
+            path="/pools/new"
+            element={
+              <RequireAuth>
+                <CreateSessionPage />
+              </RequireAuth>
+            }
+          />
           <Route
             path="/sessions/new"
             element={
@@ -32,6 +41,7 @@ export function AppRouter() {
               </RequireAuth>
             }
           />
+          <Route path="/pools/:id" element={<SessionDetailPage />} />
           <Route path="/sessions/:id" element={<SessionDetailPage />} />
           <Route
             path="/collaborations"

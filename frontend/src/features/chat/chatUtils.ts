@@ -5,9 +5,9 @@ export function getRoomDisplayTitle(
   currentUserId: string
 ): string {
   if (room.type === 'session') {
-    return room.session?.title || 'Project Session Chat';
+    return room.session?.title || 'Project Pool Chat';
   }
 
-  const peer = room.participants.find((p) => p.id !== currentUserId);
+  const peer = room.participants.find((member) => member.id !== currentUserId);
   return peer?.name || 'Direct Message';
 }

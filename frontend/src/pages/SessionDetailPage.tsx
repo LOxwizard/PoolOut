@@ -1,6 +1,6 @@
-import { ArrowLeft, Pencil, Users } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Pencil, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,12 +13,13 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { hasClerkPublishableKey } from '@/features/auth/clerkConfig';
 import { SessionChatButton } from '@/features/chat/OpenChatActions';
-import { ConnectButton } from '@/features/connections/ConnectButton';
 import { SessionRequestsSection } from '@/features/collaborations/SessionRequestsSection';
+import { ConnectButton } from '@/features/connections/ConnectButton';
 import { useCurrentUser } from '@/features/profile/profileApi';
 import { SessionForm } from '@/features/sessions/SessionForm';
 import { SessionStatusBadge } from '@/features/sessions/SessionStatusBadge';
 import {
+  useDeleteSession,
   useSessionDetail,
   useUpdateSession,
 } from '@/features/sessions/sessionApi';
@@ -26,77 +27,199 @@ import type { SessionFormValues } from '@/features/sessions/sessionSchema';
 import { SessionUpdatesSection } from '@/features/updates/SessionUpdatesSection';
 import type { SessionDto, SessionStatus } from '@/types/session';
 
-function LeadControls({
+function LeadControlsSection({
   session,
   onStartEdit,
 }: {
   session: SessionDto;
   onStartEdit: () => void;
 }) {
+  const navigate = useNavigate();
   const { data: currentUser } = useCurrentUser();
   const updateSession = useUpdateSession(session.id);
+  const deleteSession = useDeleteSession();
 
-  if (!currentUser || currentUser.id !== session.lead.id) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [completedPromptDismissed, setCompletedPromptDismissed] =
+    useState(false);
+  const [justCompleted, setJustCompleted] = useState(false);
+
+  const isLead = Boolean(currentUser && currentUser.id === session.lead.id);
+
+  if (!isLead) {
     return null;
   }
 
   const updateStatus = (nextStatus: SessionStatus) => {
-    updateSession.mutate({ status: nextStatus });
+    updateSession.mutate(
+      { status: nextStatus },
+      {
+        onSuccess: (updated) => {
+          if (updated.status === 'closed') {
+            setJustCompleted(true);
+            setCompletedPromptDismissed(false);
+          } else {
+            setJustCompleted(false);
+          }
+        },
+      }
+    );
   };
 
+  const handleDeletePool = () => {
+    deleteSession.mutate(session.id, {
+      onSuccess: () => {
+        void navigate('/pools');
+      },
+    });
+  };
+
+  const showCompletedPrompt =
+    (session.status === 'closed' || justCompleted) &&
+    !completedPromptDismissed &&
+    !confirmDelete;
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onStartEdit}
-        disabled={updateSession.isPending}
-      >
-        <Pencil className="size-3.5" />
-        Edit session
-      </Button>
-
-      {session.status !== 'in-progress' && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={updateSession.isPending}
-          onClick={() => updateStatus('in-progress')}
-        >
-          Mark In Progress
-        </Button>
-      )}
-
-      {session.status === 'closed' ? (
-        <Button
-          type="button"
-          variant="default"
-          size="sm"
-          disabled={updateSession.isPending}
-          onClick={() => updateStatus('open')}
-        >
-          Reopen Session
-        </Button>
-      ) : (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
           size="sm"
-          disabled={updateSession.isPending}
-          onClick={() => updateStatus('closed')}
+          onClick={onStartEdit}
+          disabled={updateSession.isPending || deleteSession.isPending}
         >
-          Close Session
+          <Pencil className="size-3.5" />
+          Edit pool
         </Button>
+
+        {session.status !== 'in-progress' && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={updateSession.isPending || deleteSession.isPending}
+            onClick={() => updateStatus('in-progress')}
+          >
+            Mark In Progress
+          </Button>
+        )}
+
+        {session.status === 'closed' ? (
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            disabled={updateSession.isPending || deleteSession.isPending}
+            onClick={() => updateStatus('open')}
+          >
+            Reopen Pool
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={updateSession.isPending || deleteSession.isPending}
+            onClick={() => updateStatus('closed')}
+          >
+            Complete Pool
+          </Button>
+        )}
+
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          disabled={updateSession.isPending || deleteSession.isPending}
+          onClick={() => setConfirmDelete((prev) => !prev)}
+        >
+          <Trash2 className="size-3.5" />
+          Delete Pool
+        </Button>
+
+        {(updateSession.isError || deleteSession.isError) && (
+          <span className="text-destructive text-xs">
+            {updateSession.error instanceof Error
+              ? updateSession.error.message
+              : deleteSession.error instanceof Error
+                ? deleteSession.error.message
+                : 'Action failed'}
+          </span>
+        )}
+      </div>
+
+      {confirmDelete && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+            <div>
+              <p className="font-medium">Delete this pool totally?</p>
+              <p className="text-muted-foreground text-xs">
+                This permanently removes the pool, its build updates, join
+                requests, and pool chat room for everyone.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={deleteSession.isPending}
+                onClick={handleDeletePool}
+              >
+                {deleteSession.isPending ? 'Deleting...' : 'Delete Pool Totally'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={deleteSession.isPending}
+                onClick={() => setConfirmDelete(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
-      {updateSession.isError && (
-        <span className="text-destructive text-xs">
-          {updateSession.error instanceof Error
-            ? updateSession.error.message
-            : 'Failed to update status'}
-        </span>
+      {showCompletedPrompt && (
+        <Card className="border-amber-500/30 bg-amber-500/5">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+              <div>
+                <p className="font-medium">
+                  This pool is completed—keep it or delete it?
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  Keep it on PoolOut as part of your finished work showcase, or
+                  delete it permanently.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={deleteSession.isPending}
+                onClick={() => setCompletedPromptDismissed(true)}
+              >
+                Keep Pool
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={deleteSession.isPending}
+                onClick={handleDeletePool}
+              >
+                {deleteSession.isPending ? 'Deleting...' : 'Delete Pool'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
@@ -166,16 +289,16 @@ export function SessionDetailPage() {
       <div className="mx-auto max-w-3xl space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle>Session Not Found</CardTitle>
+            <CardTitle>Pool Not Found</CardTitle>
             <CardDescription>
               {error instanceof Error
                 ? error.message
-                : 'The requested project session could not be loaded.'}
+                : 'The requested project pool could not be loaded.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline" size="sm">
-              <Link to="/sessions">Back to sessions</Link>
+              <Link to="/pools">Back to pools</Link>
             </Button>
           </CardContent>
         </Card>
@@ -196,24 +319,27 @@ export function SessionDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/sessions">
-            <ArrowLeft className="size-4" />
-            All sessions
-          </Link>
-        </Button>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/pools">
+              <ArrowLeft className="size-4" />
+              All pools
+            </Link>
+          </Button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ConnectButton targetUserId={session.lead.id} />
-          <SessionChatButton session={session} />
-          {clerkConfigured && (
-            <LeadControls
-              session={session}
-              onStartEdit={() => setIsEditing(true)}
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <ConnectButton targetUserId={session.lead.id} />
+            <SessionChatButton session={session} />
+          </div>
         </div>
+
+        {clerkConfigured && (
+          <LeadControlsSection
+            session={session}
+            onStartEdit={() => setIsEditing(true)}
+          />
+        )}
       </div>
 
       <Card>
@@ -230,7 +356,7 @@ export function SessionDetailPage() {
 
           <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-xs">
             <span>
-              Project Lead:{' '}
+              Pool Lead:{' '}
               <Link
                 to={`/users/${session.lead.id}`}
                 className="text-foreground font-medium hover:underline"

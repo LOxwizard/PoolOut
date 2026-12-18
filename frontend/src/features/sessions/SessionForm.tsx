@@ -64,25 +64,25 @@ export function SessionForm({
       : [
           { value: 'open', label: 'Open (Recruiting)' },
           { value: 'in-progress', label: 'In Progress' },
-          { value: 'closed', label: 'Closed' },
+          { value: 'closed', label: 'Completed' },
         ];
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>
-          {mode === 'create' ? 'Host a Project Session' : 'Edit Project Session'}
+          {mode === 'create' ? 'Launch a Project Pool' : 'Edit Project Pool'}
         </CardTitle>
         <CardDescription>
-          Define your project vision, stack, and the collaborators you are
-          looking for.
+          Define your project vision, stack, and the collaborators your pool
+          needs to ship together.
         </CardDescription>
       </CardHeader>
 
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="session-title">Project Title</Label>
+            <Label htmlFor="session-title">Pool Title</Label>
             <Input
               id="session-title"
               placeholder="Autonomous Campus Delivery Rover"
@@ -209,7 +209,7 @@ export function SessionForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="session-status">Session Status</Label>
+            <Label htmlFor="session-status">Pool Status</Label>
             <select
               id="session-status"
               className="border-input bg-background/60 focus-visible:border-ring focus-visible:ring-ring/50 flex h-9 w-full max-w-xs rounded-md border px-3 py-1 text-sm outline-none focus-visible:ring-[3px]"
@@ -237,7 +237,7 @@ export function SessionForm({
                   ? 'Creating...'
                   : 'Saving...'
                 : mode === 'create'
-                  ? 'Create session'
+                  ? 'Create pool'
                   : 'Save changes'}
             </Button>
             {onCancel && (

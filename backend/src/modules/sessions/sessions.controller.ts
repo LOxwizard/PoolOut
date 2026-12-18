@@ -9,6 +9,7 @@ import type {
 } from './sessions.schema';
 import {
   createSession,
+  deleteSession,
   getSessionById,
   listMySessions,
   listSessions,
@@ -61,4 +62,14 @@ export async function updateSessionController(
   const body = req.body as UpdateSessionInput;
   const updated = await updateSession(id, userId, body);
   sendSuccess(res, updated);
+}
+
+export async function deleteSessionController(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const { userId } = getAuthContext(req);
+  const { id } = req.params as SessionIdParam;
+  const result = await deleteSession(id, userId);
+  sendSuccess(res, result);
 }

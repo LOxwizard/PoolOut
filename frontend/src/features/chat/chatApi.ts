@@ -27,6 +27,13 @@ export function appendUniqueMessage(
   return [...existing, incoming];
 }
 
+export function removeMessageById(
+  existing: ChatMessageDto[],
+  messageId: string
+): ChatMessageDto[] {
+  return existing.filter((msg) => msg.id !== messageId);
+}
+
 export function useChatRooms(enabled = true) {
   const { getToken, isLoaded, isSignedIn } = useAuth();
 
@@ -104,6 +111,81 @@ export function useOpenSessionRoom() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: chatQueryKeys.rooms });
+    },
+  });
+}
+
+export function useDeleteChatRoom() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (roomId: string): Promise<{ roomId: string }> => {
+      const response = await apiRequest<{ roomId: string }>(
+        `/api/chat/rooms/${roomId}`,
+        {
+          method: 'DELETE',
+          getToken,
+        }
+      );
+      return response.data;
+    },
+    onSuccess: ({ roomId }) => {
+      queryClient.setQueryData<ChatRoomDto[]>(chatQueryKeys.rooms, (prev) =>
+        prev ? prev.filter((room) => room.id !== roomId) : prev
+      );
+      queryClient.removeQueries({ queryKey: ['chat', 'messages', roomId] });
+      void queryClient.invalidateQueries({ queryKey: chatQueryKeys.rooms });
+    },
+  });
+}
+
+export interface DeleteMessageVariables {
+  messageId: string;
+  roomId: string;
+  scope: 'me' | 'everyone';
+}
+
+export function useDeleteChatMessage() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      messageId,
+      scope,
+    }: DeleteMessageVariables): Promise<{
+      messageId: string;
+      roomId: string;
+      scope: 'me' | 'everyone';
+    }> => {
+      const response = await apiRequest<{
+        messageId: string;
+        roomId: string;
+        scope: 'me' | 'everyone';
+      }>(`/api/chat/messages/${messageId}?scope=${scope}`, {
+        method: 'DELETE',
+        getToken,
+      });
+      return response.data;
+    },
+    onSuccess: ({ messageId, roomId }) => {
+      queryClient.setQueriesData<RoomMessagesResult>(
+        { queryKey: ['chat', 'messages', roomId] },
+        (prev) => {
+          if (!prev) {
+            return prev;
+          }
+          const nextItems = removeMessageById(prev.items, messageId);
+          return {
+            items: nextItems,
+            meta: {
+              ...prev.meta,
+              total: Math.max(0, prev.meta.total - (prev.items.length - nextItems.length)),
+            },
+          };
+        }
+      );
     },
   });
 }

@@ -48,7 +48,7 @@ export function UpdateCard({
             {showSessionContext && (
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  to={`/sessions/${update.session.id}`}
+                  to={`/pools/${update.session.id}`}
                   className="text-sm font-semibold hover:underline underline-offset-4"
                 >
                   {update.session.title}
@@ -104,7 +104,7 @@ export function UpdateCard({
             )}
             {update.matchReasons.includes('my-session') && (
               <Badge variant="outline" className="text-xs">
-                Your session
+                Your pool
               </Badge>
             )}
             {update.matchReasons.includes('skill') && (

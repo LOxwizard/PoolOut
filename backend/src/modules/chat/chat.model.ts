@@ -7,11 +7,18 @@ import type {
 
 export type ChatRoomType = 'session' | 'dm';
 
+export interface ChatRoomUserState {
+  userId: Types.ObjectId;
+  clearedAt: Date;
+  hidden: boolean;
+}
+
 export interface IChatRoom {
   type: ChatRoomType;
   sessionId?: Types.ObjectId;
   dmKey?: string;
   participants: Types.ObjectId[];
+  userStates?: ChatRoomUserState[];
   lastMessageAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -21,6 +28,7 @@ export interface IMessage {
   roomId: Types.ObjectId;
   senderId: Types.ObjectId;
   content: string;
+  deletedForUserIds: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +44,11 @@ export interface PopulatedChatRoomLean {
   type: ChatRoomType;
   sessionId?: PopulatedChatSessionRef | null;
   participants: PopulatedUserRef[];
+  userStates?: Array<{
+    userId: Types.ObjectId;
+    clearedAt: Date;
+    hidden: boolean;
+  }>;
   lastMessageAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -102,6 +115,26 @@ const chatRoomSchema = new Schema<IChatRoom>(
       required: true,
       default: [],
     },
+    userStates: {
+      type: [
+        {
+          userId: {
+            type: Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+          },
+          clearedAt: {
+            type: Date,
+            required: true,
+          },
+          hidden: {
+            type: Boolean,
+            default: false,
+          },
+        },
+      ],
+      default: [],
+    },
     lastMessageAt: {
       type: Date,
       required: false,
@@ -148,6 +181,15 @@ const messageSchema = new Schema<IMessage>(
       trim: true,
       maxlength: 2000,
     },
+    deletedForUserIds: {
+      type: [
+        {
+          type: Schema.Types.ObjectId,
+          ref: 'User',
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
@@ -178,7 +220,7 @@ export function toChatRoomDto(doc: PopulatedChatRoomLean): ChatRoomDto {
     doc.type === 'session' && doc.sessionId && doc.sessionId._id
       ? {
           id: doc.sessionId._id.toString(),
-          title: doc.sessionId.title?.trim() || 'Project Session',
+          title: doc.sessionId.title?.trim() || 'Project Pool',
           status: doc.sessionId.status ?? 'open',
         }
       : null;

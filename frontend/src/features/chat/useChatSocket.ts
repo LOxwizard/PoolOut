@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   appendUniqueMessage,
   chatQueryKeys,
+  removeMessageById,
   type RoomMessagesResult,
 } from '@/features/chat/chatApi';
 import { createSocketClient, type TypedSocketClient } from '@/lib/socket';
@@ -92,16 +93,48 @@ export function useChatSocket(activeRoomId: string | undefined) {
         }
       );
 
+      let foundRoomInCache = false;
       queryClient.setQueryData<ChatRoomDto[]>(chatQueryKeys.rooms, (prev) => {
         if (!prev) {
           return prev;
         }
-        return prev.map((room) =>
-          room.id === incoming.roomId
-            ? { ...room, lastMessageAt: incoming.createdAt }
-            : room
-        );
+        return prev.map((room) => {
+          if (room.id === incoming.roomId) {
+            foundRoomInCache = true;
+            return { ...room, lastMessageAt: incoming.createdAt };
+          }
+          return room;
+        });
       });
+
+      if (!foundRoomInCache) {
+        void queryClient.invalidateQueries({ queryKey: chatQueryKeys.rooms });
+      }
+    };
+
+    const handleDeletedMessage = (payload: {
+      roomId: string;
+      messageId: string;
+    }) => {
+      queryClient.setQueriesData<RoomMessagesResult>(
+        { queryKey: ['chat', 'messages', payload.roomId] },
+        (prev) => {
+          if (!prev) {
+            return prev;
+          }
+          const nextItems = removeMessageById(prev.items, payload.messageId);
+          if (nextItems.length === prev.items.length) {
+            return prev;
+          }
+          return {
+            items: nextItems,
+            meta: {
+              ...prev.meta,
+              total: Math.max(0, prev.meta.total - 1),
+            },
+          };
+        }
+      );
     };
 
     const setup = async () => {
@@ -122,6 +155,7 @@ export function useChatSocket(activeRoomId: string | undefined) {
       socketInstance.on('connect_error', handleConnectError);
       socketInstance.on('chat:error', handleChatError);
       socketInstance.on('message:new', handleNewMessage);
+      socketInstance.on('message:deleted', handleDeletedMessage);
 
       socketInstance.connect();
     };
@@ -136,6 +170,7 @@ export function useChatSocket(activeRoomId: string | undefined) {
         socketInstance.off('connect_error', handleConnectError);
         socketInstance.off('chat:error', handleChatError);
         socketInstance.off('message:new', handleNewMessage);
+        socketInstance.off('message:deleted', handleDeletedMessage);
         socketInstance.disconnect();
       }
       if (socketRef.current === socketInstance) {

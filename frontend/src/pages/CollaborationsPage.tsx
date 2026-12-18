@@ -64,7 +64,7 @@ export function CollaborationsPage() {
         </div>
 
         <Button asChild variant="outline" size="sm">
-          <Link to="/sessions">Browse sessions</Link>
+          <Link to="/pools">Browse pools</Link>
         </Button>
       </div>
 
@@ -150,13 +150,13 @@ export function CollaborationsPage() {
             </CardTitle>
             <CardDescription>
               {activeTab === 'incoming'
-                ? 'When students apply to join your hosted sessions, their requests will appear here.'
-                : 'Explore open project sessions and send a join request to collaborate.'}
+                ? 'When builders apply to join your hosted pools, their requests will appear here.'
+                : 'Explore open project pools and send a join request to collaborate.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild size="sm">
-              <Link to="/sessions">Explore sessions</Link>
+              <Link to="/pools">Explore pools</Link>
             </Button>
           </CardContent>
         </Card>

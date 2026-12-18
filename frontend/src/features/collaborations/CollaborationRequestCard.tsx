@@ -40,7 +40,7 @@ export function CollaborationRequestCard({
             {showSessionLink && (
               <CardTitle className="text-base">
                 <Link
-                  to={`/sessions/${request.session.id}`}
+                  to={`/pools/${request.session.id}`}
                   className="hover:underline underline-offset-4"
                 >
                   {request.session.title}
@@ -119,7 +119,7 @@ export function CollaborationRequestCard({
           </Button>
           {sessionClosed && (
             <span className="text-muted-foreground text-xs">
-              Reopen session to accept requests.
+              Reopen pool to accept requests.
             </span>
           )}
         </CardFooter>

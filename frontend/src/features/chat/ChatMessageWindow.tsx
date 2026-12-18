@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Send } from 'lucide-react';
+import { Send, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
@@ -8,7 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useRoomMessages } from '@/features/chat/chatApi';
+import {
+  useDeleteChatMessage,
+  useRoomMessages,
+} from '@/features/chat/chatApi';
 import { getRoomDisplayTitle } from '@/features/chat/chatUtils';
 import type { SocketConnectionState } from '@/features/chat/useChatSocket';
 import { cn } from '@/lib/utils';
@@ -29,7 +32,14 @@ export interface ChatMessageWindowProps {
   currentUserId: string;
   connectionState: SocketConnectionState;
   socketError: string | null;
+  isDeletingRoom?: boolean;
   onSendMessage: (content: string) => Promise<unknown>;
+  onDeleteRoom?: (roomId: string) => Promise<unknown>;
+}
+
+interface PendingMessageDelete {
+  id: string;
+  isMine: boolean;
 }
 
 export function ChatMessageWindow({
@@ -37,10 +47,15 @@ export function ChatMessageWindow({
   currentUserId,
   connectionState,
   socketError,
+  isDeletingRoom = false,
   onSendMessage,
+  onDeleteRoom,
 }: ChatMessageWindowProps) {
   const [page, setPage] = useState(1);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [confirmDeleteRoom, setConfirmDeleteRoom] = useState(false);
+  const [pendingMessageDelete, setPendingMessageDelete] =
+    useState<PendingMessageDelete | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const { data, isPending, isError, error, refetch } = useRoomMessages(
@@ -48,6 +63,7 @@ export function ChatMessageWindow({
     page,
     30
   );
+  const deleteMessage = useDeleteChatMessage();
 
   const {
     register,
@@ -86,6 +102,25 @@ export function ChatMessageWindow({
     }
   };
 
+  const handleConfirmMessageDelete = (scope: 'me' | 'everyone') => {
+    if (!pendingMessageDelete) {
+      return;
+    }
+
+    deleteMessage.mutate(
+      {
+        messageId: pendingMessageDelete.id,
+        roomId: room.id,
+        scope,
+      },
+      {
+        onSuccess: () => {
+          setPendingMessageDelete(null);
+        },
+      }
+    );
+  };
+
   const title = getRoomDisplayTitle(room, currentUserId);
   const peer =
     room.type === 'dm'
@@ -96,17 +131,17 @@ export function ChatMessageWindow({
     : 1;
 
   return (
-    <div className="flex h-[560px] flex-col">
+    <div className="flex h-[580px] flex-col">
       <div className="border-border/80 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="min-w-0">
           <h2 className="truncate text-base font-semibold">{title}</h2>
           <p className="text-muted-foreground text-xs">
             {room.type === 'session' && room.session ? (
               <Link
-                to={`/sessions/${room.session.id}`}
+                to={`/pools/${room.session.id}`}
                 className="hover:underline"
               >
-                View project session
+                View project pool
               </Link>
             ) : peer ? (
               <Link to={`/users/${peer.id}`} className="hover:underline">
@@ -118,18 +153,68 @@ export function ChatMessageWindow({
           </p>
         </div>
 
-        <Badge
-          variant={connectionState === 'connected' ? 'default' : 'outline'}
-        >
-          {connectionState === 'connected'
-            ? 'Live'
-            : connectionState === 'connecting'
-              ? 'Connecting...'
-              : connectionState === 'error'
-                ? 'Socket Error'
-                : 'Offline'}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge
+            variant={connectionState === 'connected' ? 'default' : 'outline'}
+          >
+            {connectionState === 'connected'
+              ? 'Live'
+              : connectionState === 'connecting'
+                ? 'Connecting...'
+                : connectionState === 'error'
+                  ? 'Socket Error'
+                  : 'Offline'}
+          </Badge>
+
+          {onDeleteRoom && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-destructive"
+              onClick={() => {
+                setConfirmDeleteRoom((prev) => !prev);
+                setPendingMessageDelete(null);
+              }}
+              disabled={isDeletingRoom}
+            >
+              <Trash2 className="size-3.5" />
+              <span className="hidden sm:inline">Delete chat</span>
+            </Button>
+          )}
+        </div>
       </div>
+
+      {confirmDeleteRoom && onDeleteRoom && (
+        <div className="border-border/80 bg-secondary/40 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-xs">
+          <p className="text-muted-foreground">
+            Delete this whole chat for you? Other participants will keep their
+            messages.
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={isDeletingRoom}
+              onClick={() => {
+                void onDeleteRoom(room.id);
+              }}
+            >
+              {isDeletingRoom ? 'Deleting...' : 'Delete for me'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isDeletingRoom}
+              onClick={() => setConfirmDeleteRoom(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {totalPages > 1 && (
@@ -189,7 +274,7 @@ export function ChatMessageWindow({
               <div
                 key={msg.id}
                 className={cn(
-                  'flex flex-col gap-1',
+                  'group flex flex-col gap-1',
                   isMine ? 'items-end' : 'items-start'
                 )}
               >
@@ -202,13 +287,32 @@ export function ChatMessageWindow({
                 </span>
                 <div
                   className={cn(
-                    'max-w-[80%] rounded-xl px-3.5 py-2 text-sm whitespace-pre-wrap',
-                    isMine
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-secondary text-secondary-foreground'
+                    'flex max-w-[85%] items-end gap-1.5',
+                    isMine ? 'flex-row-reverse' : 'flex-row'
                   )}
                 >
-                  {msg.content}
+                  <div
+                    className={cn(
+                      'rounded-xl px-3.5 py-2 text-sm whitespace-pre-wrap shadow-xs',
+                      isMine
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary text-secondary-foreground'
+                    )}
+                  >
+                    {msg.content}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Delete message"
+                    title="Delete message"
+                    onClick={() => {
+                      setConfirmDeleteRoom(false);
+                      setPendingMessageDelete({ id: msg.id, isMine });
+                    }}
+                    className="text-muted-foreground hover:text-destructive mb-1 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
                 </div>
               </div>
             );
@@ -216,6 +320,57 @@ export function ChatMessageWindow({
         )}
         <div ref={bottomRef} />
       </div>
+
+      {pendingMessageDelete && (
+        <div className="border-border/80 bg-secondary/40 flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs">
+          <div className="space-y-0.5">
+            <p className="font-medium">
+              {pendingMessageDelete.isMine
+                ? 'Choose how to delete this message'
+                : 'Delete this message for you?'}
+            </p>
+            {deleteMessage.isError && (
+              <p className="text-destructive">
+                {deleteMessage.error instanceof Error
+                  ? deleteMessage.error.message
+                  : 'Failed to delete message'}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingMessageDelete.isMine && (
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={deleteMessage.isPending}
+                onClick={() => handleConfirmMessageDelete('everyone')}
+              >
+                Delete for everyone
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={deleteMessage.isPending}
+              onClick={() => handleConfirmMessageDelete('me')}
+            >
+              Delete for me
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={deleteMessage.isPending}
+              onClick={() => setPendingMessageDelete(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       <form
         onSubmit={submitForm}

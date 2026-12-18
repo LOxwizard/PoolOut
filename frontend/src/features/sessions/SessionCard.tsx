@@ -27,7 +27,7 @@ export function SessionCard({ session }: SessionCardProps) {
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="line-clamp-2 text-lg leading-snug">
             <Link
-              to={`/sessions/${session.id}`}
+              to={`/pools/${session.id}`}
               className="hover:underline underline-offset-4"
             >
               {session.title}
@@ -94,7 +94,7 @@ export function SessionCard({ session }: SessionCardProps) {
         </div>
 
         <Button asChild variant="outline" size="sm">
-          <Link to={`/sessions/${session.id}`}>
+          <Link to={`/pools/${session.id}`}>
             View
             <ArrowRight className="size-3.5" />
           </Link>

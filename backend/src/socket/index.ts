@@ -48,6 +48,7 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'message:new': (message: ChatMessageDto) => void;
+  'message:deleted': (payload: { roomId: string; messageId: string }) => void;
   'chat:error': (error: SocketErrorPayload) => void;
 }
 
@@ -88,6 +89,12 @@ function extractHandshakeToken(socket: AuthenticatedSocket): string | null {
   return trimmed.startsWith('Bearer ') ? trimmed.slice(7).trim() : trimmed;
 }
 
+let activeSocketServer: TypedSocketServer | null = null;
+
+export function getSocketServer(): TypedSocketServer | null {
+  return activeSocketServer;
+}
+
 export function initSocketServer(httpServer: HttpServer): TypedSocketServer {
   const io: TypedSocketServer = new Server(httpServer, {
     cors: {
@@ -95,6 +102,8 @@ export function initSocketServer(httpServer: HttpServer): TypedSocketServer {
       credentials: true,
     },
   });
+
+  activeSocketServer = io;
 
   io.use(async (socket, next) => {
     try {

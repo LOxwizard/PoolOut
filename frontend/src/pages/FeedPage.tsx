@@ -50,9 +50,9 @@ function ClerkFeedHeaderAction({
   if (leadableSessions.length === 0) {
     return (
       <Button asChild size="sm">
-        <Link to="/sessions/new">
+        <Link to="/pools/new">
           <Plus className="size-4" />
-          Host a session to post
+          Launch a pool to post
         </Link>
       </Button>
     );
@@ -148,7 +148,7 @@ function ClerkFeedComposerAndList({
           </div>
           <p className="text-muted-foreground text-xs">
             {activeTab === 'for-you'
-              ? 'Ranked from your connections, sessions, and profile skills.'
+              ? 'Ranked from your connections, pools, and profile skills.'
               : 'Showing the latest public build updates across PoolOut.'}
           </p>
         </div>
@@ -306,8 +306,8 @@ function FeedResults({
               Your personalized feed is warming up
             </CardTitle>
             <CardDescription>
-              Connect with students in the network, add skills on your profile,
-              or join a session to tailor updates for you.
+              Connect with builders in the network, add skills on your profile,
+              or join a pool to tailor updates for you.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
@@ -332,7 +332,7 @@ function FeedResults({
         <CardHeader>
           <CardTitle className="text-base">No progress updates yet</CardTitle>
           <CardDescription>
-            Clear your filters or host a session to share your first build
+            Clear your filters or launch a pool to share your first build
             milestone.
           </CardDescription>
         </CardHeader>
@@ -341,7 +341,7 @@ function FeedResults({
             Reset filters
           </Button>
           <Button asChild size="sm">
-            <Link to="/sessions">Browse sessions</Link>
+            <Link to="/pools">Browse pools</Link>
           </Button>
         </CardContent>
       </Card>

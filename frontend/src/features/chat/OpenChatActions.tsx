@@ -49,7 +49,7 @@ function SessionChatButtonInner({ session }: { session: SessionDto }) {
           }}
         >
           <MessageSquare className="size-3.5" />
-          {openSessionRoom.isPending ? 'Opening...' : 'Session Chat'}
+          {openSessionRoom.isPending ? 'Opening...' : 'Pool Chat'}
         </Button>
         {errorMessage && (
           <span className="text-destructive text-xs">{errorMessage}</span>

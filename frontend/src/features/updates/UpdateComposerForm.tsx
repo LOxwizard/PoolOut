@@ -88,7 +88,7 @@ export function UpdateComposerForm({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {!fixedSessionId && availableSessions && (
             <div className="space-y-2">
-              <Label htmlFor="update-session">Project Session</Label>
+              <Label htmlFor="update-session">Project Pool</Label>
               <select
                 id="update-session"
                 className="border-input bg-background/60 focus-visible:border-ring focus-visible:ring-ring/50 flex h-9 w-full rounded-md border px-3 py-1 text-sm outline-none focus-visible:ring-[3px]"

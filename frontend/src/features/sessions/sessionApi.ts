@@ -138,3 +138,28 @@ export function useUpdateSession(sessionId: string) {
     },
   });
 }
+
+export function useDeleteSession() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (sessionId: string): Promise<{ id: string }> => {
+      const response = await apiRequest<{ id: string }>(
+        `/api/sessions/${sessionId}`,
+        {
+          method: 'DELETE',
+          getToken,
+        }
+      );
+      return response.data;
+    },
+    onSuccess: ({ id }) => {
+      queryClient.removeQueries({ queryKey: sessionQueryKeys.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['updates'] });
+      void queryClient.invalidateQueries({ queryKey: ['collaborations'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat'] });
+    },
+  });
+}

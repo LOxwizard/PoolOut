@@ -5,6 +5,14 @@ export const roomIdParamSchema = z.object({
   roomId: objectIdSchema('room ID'),
 });
 
+export const messageIdParamSchema = z.object({
+  messageId: objectIdSchema('message ID'),
+});
+
+export const deleteMessageQuerySchema = z.object({
+  scope: z.enum(['me', 'everyone']).default('me'),
+});
+
 export const sessionRoomParamSchema = z.object({
   sessionId: objectIdSchema('session ID'),
 });
@@ -32,6 +40,8 @@ export const socketMessageSendSchema = z.object({
 });
 
 export type RoomIdParam = z.infer<typeof roomIdParamSchema>;
+export type MessageIdParam = z.infer<typeof messageIdParamSchema>;
+export type DeleteMessageQuery = z.infer<typeof deleteMessageQuerySchema>;
 export type SessionRoomParam = z.infer<typeof sessionRoomParamSchema>;
 export type OpenDmInput = z.infer<typeof openDmBodySchema>;
 export type ListMessagesQuery = z.infer<typeof listMessagesQuerySchema>;

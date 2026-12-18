@@ -98,6 +98,7 @@ export async function openSessionChatRoom(
     sessionId,
     participantIds
   );
+  await unhideRoomForRequester(roomId, requesterUserId);
   const populated = await findPopulatedRoomById(roomId);
   if (!populated) {
     throw new AppError(404, 'ROOM_NOT_FOUND', 'Chat room not found');
@@ -147,6 +148,8 @@ export async function openDmRoom(
     throw new AppError(500, 'CHAT_ROOM_CREATE_FAILED', 'Failed to open DM room');
   }
 
+  await unhideRoomForRequester(room._id.toString(), requesterUserId);
+
   const populated = await findPopulatedRoomById(room._id.toString());
   if (!populated) {
     throw new AppError(404, 'ROOM_NOT_FOUND', 'Chat room not found');
@@ -187,16 +190,46 @@ export async function listUserChatRooms(userId: string): Promise<ChatRoomDto[]> 
     .populate('participants', MEMBER_POPULATE_FIELDS)
     .lean<PopulatedChatRoomLean[]>();
 
-  return rooms.map(toChatRoomDto);
+  return rooms
+    .filter(
+      (room) =>
+        !room.userStates?.some(
+          (entry) => entry.userId.toString() === userId && entry.hidden
+        )
+    )
+    .map(toChatRoomDto);
+}
+
+async function unhideRoomForRequester(
+  roomId: string,
+  userId: string
+): Promise<void> {
+  await ChatRoomModel.updateOne(
+    {
+      _id: roomId,
+      userStates: { $elemMatch: { userId, hidden: true } },
+    },
+    {
+      $set: { 'userStates.$.hidden': false },
+    }
+  );
 }
 
 export async function verifyRoomParticipant(
   roomId: string,
   userId: string
-): Promise<void> {
+): Promise<{ clearedAt: Date | null }> {
   const room = await ChatRoomModel.findById(roomId)
-    .select('participants')
-    .lean<{ _id: unknown; participants: Array<{ toString(): string }> } | null>();
+    .select('participants userStates')
+    .lean<{
+      _id: unknown;
+      participants: Array<{ toString(): string }>;
+      userStates?: Array<{
+        userId: { toString(): string };
+        clearedAt: Date;
+        hidden: boolean;
+      }>;
+    } | null>();
 
   if (!room) {
     throw new AppError(404, 'ROOM_NOT_FOUND', 'Chat room not found');
@@ -210,6 +243,12 @@ export async function verifyRoomParticipant(
       'You are not a participant of this chat room'
     );
   }
+
+  const state = room.userStates?.find(
+    (entry) => entry.userId.toString() === userId
+  );
+
+  return { clearedAt: state?.clearedAt ?? null };
 }
 
 export async function listRoomMessages(
@@ -217,18 +256,26 @@ export async function listRoomMessages(
   requesterUserId: string,
   query: ListMessagesQuery
 ): Promise<{ items: ChatMessageDto[]; meta: PaginationMeta }> {
-  await verifyRoomParticipant(roomId, requesterUserId);
+  const { clearedAt } = await verifyRoomParticipant(roomId, requesterUserId);
+
+  const filter: Record<string, unknown> = {
+    roomId,
+    deletedForUserIds: { $ne: requesterUserId },
+  };
+  if (clearedAt) {
+    filter.createdAt = { $gt: clearedAt };
+  }
 
   const skip = (query.page - 1) * query.limit;
 
   const [docs, total] = await Promise.all([
-    MessageModel.find({ roomId })
+    MessageModel.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(query.limit)
       .populate('senderId', MEMBER_POPULATE_FIELDS)
       .lean<PopulatedMessageLean[]>(),
-    MessageModel.countDocuments({ roomId }),
+    MessageModel.countDocuments(filter),
   ]);
 
   return {
@@ -257,6 +304,10 @@ export async function persistRoomMessage(
   await ChatRoomModel.findByIdAndUpdate(roomId, {
     $set: { lastMessageAt: created.createdAt },
   });
+  await ChatRoomModel.updateOne(
+    { _id: roomId, 'userStates.hidden': true },
+    { $set: { 'userStates.$[].hidden': false } }
+  );
 
   const populated = await MessageModel.findById(created._id)
     .populate('senderId', MEMBER_POPULATE_FIELDS)
@@ -271,4 +322,72 @@ export async function persistRoomMessage(
   }
 
   return toChatMessageDto(populated);
+}
+
+export async function deleteChatRoomForUser(
+  roomId: string,
+  requesterUserId: string
+): Promise<{ roomId: string }> {
+  await verifyRoomParticipant(roomId, requesterUserId);
+
+  const now = new Date();
+  await ChatRoomModel.updateOne(
+    { _id: roomId },
+    { $pull: { userStates: { userId: requesterUserId } } }
+  );
+  await ChatRoomModel.updateOne(
+    { _id: roomId },
+    {
+      $push: {
+        userStates: {
+          userId: requesterUserId,
+          clearedAt: now,
+          hidden: true,
+        },
+      },
+    }
+  );
+
+  return { roomId };
+}
+
+export async function deleteRoomMessage(
+  messageId: string,
+  requesterUserId: string,
+  scope: 'me' | 'everyone'
+): Promise<{ messageId: string; roomId: string; scope: 'me' | 'everyone' }> {
+  const existing = await MessageModel.findById(messageId)
+    .select('roomId senderId')
+    .lean<{
+      _id: unknown;
+      roomId: { toString(): string };
+      senderId: { toString(): string };
+    } | null>();
+
+  if (!existing) {
+    throw new AppError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
+  }
+
+  const roomId = existing.roomId.toString();
+  await verifyRoomParticipant(roomId, requesterUserId);
+
+  if (scope === 'everyone') {
+    if (existing.senderId.toString() !== requesterUserId) {
+      throw new AppError(
+        403,
+        'FORBIDDEN',
+        'You can only delete your own messages for everyone'
+      );
+    }
+
+    await MessageModel.deleteOne({ _id: messageId });
+    return { messageId, roomId, scope: 'everyone' };
+  }
+
+  await MessageModel.updateOne(
+    { _id: messageId },
+    { $addToSet: { deletedForUserIds: requesterUserId } }
+  );
+
+  return { messageId, roomId, scope: 'me' };
 }

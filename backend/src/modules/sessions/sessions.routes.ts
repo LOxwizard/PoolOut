@@ -3,6 +3,7 @@ import { requireAuth } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import {
   createSessionController,
+  deleteSessionController,
   getSessionByIdController,
   listMySessionsController,
   listSessionsController,
@@ -39,4 +40,10 @@ sessionsRouter.patch(
   requireAuth,
   validate({ params: sessionIdParamSchema, body: updateSessionBodySchema }),
   updateSessionController
+);
+sessionsRouter.delete(
+  '/:id',
+  requireAuth,
+  validate({ params: sessionIdParamSchema }),
+  deleteSessionController
 );

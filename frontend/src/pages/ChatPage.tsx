@@ -19,13 +19,20 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChatMessageWindow } from '@/features/chat/ChatMessageWindow';
 import { ChatRoomList } from '@/features/chat/ChatRoomList';
-import { useChatRooms } from '@/features/chat/chatApi';
+import { getRoomDisplayTitle } from '@/features/chat/chatUtils';
+import {
+  useChatRooms,
+  useDeleteChatRoom,
+} from '@/features/chat/chatApi';
 import { useChatSocket } from '@/features/chat/useChatSocket';
 import { useCurrentUser } from '@/features/profile/profileApi';
+import type { ChatRoomDto } from '@/types/chat';
 
 export function ChatPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [roomPendingDelete, setRoomPendingDelete] =
+    useState<ChatRoomDto | null>(null);
 
   const { data: currentUser, isPending: userPending } = useCurrentUser();
   const {
@@ -35,6 +42,7 @@ export function ChatPage() {
     error,
     refetch,
   } = useChatRooms();
+  const deleteChatRoom = useDeleteChatRoom();
 
   const requestedRoomId = searchParams.get('roomId') ?? undefined;
   const activeRoom =
@@ -49,11 +57,19 @@ export function ChatPage() {
     setMobileSheetOpen(false);
   };
 
+  const handleDeleteRoom = async (roomId: string) => {
+    await deleteChatRoom.mutateAsync(roomId);
+    setRoomPendingDelete(null);
+    if (requestedRoomId === roomId) {
+      setSearchParams({});
+    }
+  };
+
   if (userPending || roomsPending) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-[560px] w-full rounded-xl" />
+        <Skeleton className="h-[580px] w-full rounded-xl" />
       </div>
     );
   }
@@ -92,7 +108,7 @@ export function ChatPage() {
             Real-Time Chat
           </h1>
           <p className="text-muted-foreground text-sm">
-            Session group rooms and direct messages with engineering peers.
+            Pool group rooms and direct messages with engineering peers.
           </p>
         </div>
 
@@ -112,32 +128,76 @@ export function ChatPage() {
               currentUserId={currentUser.id}
               selectedRoomId={activeRoom?.id}
               onSelectRoom={selectRoom}
+              onRequestDeleteRoom={(room) => {
+                setMobileSheetOpen(false);
+                setRoomPendingDelete(room);
+              }}
             />
           </SheetContent>
         </Sheet>
       </div>
+
+      {roomPendingDelete && (
+        <Card className="border-destructive/40 bg-secondary/40">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+            <div>
+              <p className="font-medium">
+                Delete conversation &ldquo;
+                {getRoomDisplayTitle(roomPendingDelete, currentUser.id)}
+                &rdquo; for you?
+              </p>
+              <p className="text-muted-foreground text-xs">
+                This clears and removes the chat only from your view. Other
+                participants keep their messages.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={deleteChatRoom.isPending}
+                onClick={() => {
+                  void handleDeleteRoom(roomPendingDelete.id);
+                }}
+              >
+                {deleteChatRoom.isPending ? 'Deleting...' : 'Delete for me'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={deleteChatRoom.isPending}
+                onClick={() => setRoomPendingDelete(null)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {rooms.length === 0 ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">No conversations yet</CardTitle>
             <CardDescription>
-              Host a project session, join a team, or message a project lead
-              from any session or student profile.
+              Launch a project pool, join a crew, or message a pool lead from
+              any pool or builder profile.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button asChild size="sm">
-              <Link to="/sessions">Browse sessions</Link>
+              <Link to="/pools">Browse pools</Link>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <Link to="/sessions/new">Host a session</Link>
+              <Link to="/pools/new">Launch a pool</Link>
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="border-border bg-card grid overflow-hidden rounded-xl border md:grid-cols-[280px_1fr]">
-          <aside className="border-border hidden max-h-[560px] overflow-y-auto border-r md:block">
+        <div className="border-border bg-card/90 grid overflow-hidden rounded-xl border backdrop-blur-xs md:grid-cols-[290px_1fr]">
+          <aside className="border-border hidden max-h-[580px] overflow-y-auto border-r md:block">
             <div className="border-border/80 border-b px-4 py-3 text-xs font-medium tracking-wider uppercase">
               Conversations
             </div>
@@ -146,6 +206,7 @@ export function ChatPage() {
               currentUserId={currentUser.id}
               selectedRoomId={activeRoom?.id}
               onSelectRoom={selectRoom}
+              onRequestDeleteRoom={(room) => setRoomPendingDelete(room)}
             />
           </aside>
 
@@ -157,10 +218,12 @@ export function ChatPage() {
                 currentUserId={currentUser.id}
                 connectionState={connectionState}
                 socketError={socketError}
+                isDeletingRoom={deleteChatRoom.isPending}
                 onSendMessage={sendMessage}
+                onDeleteRoom={handleDeleteRoom}
               />
             ) : (
-              <div className="text-muted-foreground flex h-[560px] items-center justify-center text-sm">
+              <div className="text-muted-foreground flex h-[580px] items-center justify-center text-sm">
                 Select a conversation to start messaging.
               </div>
             )}

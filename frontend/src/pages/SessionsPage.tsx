@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/react";
-import { Plus } from 'lucide-react';
+import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -12,12 +12,42 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { hasClerkPublishableKey } from '@/features/auth/clerkConfig';
+import { useCurrentUser } from '@/features/profile/profileApi';
 import { SessionCard } from '@/features/sessions/SessionCard';
 import { SessionFilters } from '@/features/sessions/SessionFilters';
-import { useMySessions, useSessions } from '@/features/sessions/sessionApi';
+import {
+  useDeleteSession,
+  useMySessions,
+  useSessions,
+} from '@/features/sessions/sessionApi';
 import type { SessionStatus } from '@/types/session';
 
-function SessionGridSkeleton() {
+const KEPT_POOLS_STORAGE_KEY = 'poolout_kept_completed_pools';
+
+function readKeptPoolIds(): string[] {
+  try {
+    const raw = window.sessionStorage.getItem(KEPT_POOLS_STORAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveKeptPoolIds(ids: string[]): void {
+  try {
+    window.sessionStorage.setItem(KEPT_POOLS_STORAGE_KEY, JSON.stringify(ids));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function PoolGridSkeleton() {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, index) => (
@@ -27,23 +57,149 @@ function SessionGridSkeleton() {
   );
 }
 
-function MySessionsList() {
+function ClerkCompletedPoolsPrompt() {
   const { isLoaded, isSignedIn } = useAuth();
-  const { data: sessions, isPending, isError, error, refetch } = useMySessions(
-    isLoaded && Boolean(isSignedIn)
+  const { data: currentUser } = useCurrentUser();
+  const { data: myPools } = useMySessions(isLoaded && Boolean(isSignedIn));
+  const deletePool = useDeleteSession();
+
+  const [keptIds, setKeptIds] = useState<string[]>(() => readKeptPoolIds());
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  if (!isLoaded || !isSignedIn || !currentUser || !myPools) {
+    return null;
+  }
+
+  const completedLeadPools = myPools.filter(
+    (pool) =>
+      pool.lead.id === currentUser.id &&
+      pool.status === 'closed' &&
+      !keptIds.includes(pool.id)
   );
 
+  if (completedLeadPools.length === 0) {
+    return null;
+  }
+
+  const markKept = (poolId: string) => {
+    const next = Array.from(new Set([...keptIds, poolId]));
+    setKeptIds(next);
+    saveKeptPoolIds(next);
+    if (confirmDeleteId === poolId) {
+      setConfirmDeleteId(null);
+    }
+  };
+
+  return (
+    <Card className="border-amber-500/30 bg-amber-500/5">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <CheckCircle2 className="size-4 text-emerald-400" />
+          Completed Pool{completedLeadPools.length === 1 ? '' : 's'} Ready for
+          Review
+        </CardTitle>
+        <CardDescription>
+          You have completed pool{completedLeadPools.length === 1 ? '' : 's'}.
+          Choose whether to keep{' '}
+          {completedLeadPools.length === 1 ? 'it' : 'them'} as a portfolio
+          record or delete{' '}
+          {completedLeadPools.length === 1 ? 'it' : 'them'} permanently.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2.5">
+        {completedLeadPools.map((pool) => (
+          <div
+            key={pool.id}
+            className="border-border/70 bg-background/60 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5"
+          >
+            <div className="min-w-0">
+              <Link
+                to={`/pools/${pool.id}`}
+                className="truncate text-sm font-medium hover:underline"
+              >
+                {pool.title}
+              </Link>
+              <p className="text-muted-foreground text-xs">
+                {pool.collaboratorCount} collaborator
+                {pool.collaboratorCount === 1 ? '' : 's'}
+              </p>
+            </div>
+
+            {confirmDeleteId === pool.id ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={deletePool.isPending}
+                  onClick={() => {
+                    deletePool.mutate(pool.id, {
+                      onSuccess: () => setConfirmDeleteId(null),
+                    });
+                  }}
+                >
+                  {deletePool.isPending ? 'Deleting...' : 'Confirm Delete'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={deletePool.isPending}
+                  onClick={() => setConfirmDeleteId(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => markKept(pool.id)}
+                >
+                  Keep Pool
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => setConfirmDeleteId(pool.id)}
+                >
+                  <Trash2 className="size-3.5" />
+                  Delete Pool
+                </Button>
+              </div>
+            )}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function MyPoolsList() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const {
+    data: pools,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useMySessions(isLoaded && Boolean(isSignedIn));
+
   if (!isLoaded) {
-    return <SessionGridSkeleton />;
+    return <PoolGridSkeleton />;
   }
 
   if (!isSignedIn) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Sign in to see your sessions</CardTitle>
+          <CardTitle className="text-base">Sign in to see your pools</CardTitle>
           <CardDescription>
-            Sessions you lead or collaborate on appear here once signed in.
+            Pools you lead or collaborate in appear here once signed in.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -56,14 +212,14 @@ function MySessionsList() {
   }
 
   if (isPending) {
-    return <SessionGridSkeleton />;
+    return <PoolGridSkeleton />;
   }
 
-  if (isError || !sessions) {
+  if (isError || !pools) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Could not load your sessions</CardTitle>
+          <CardTitle className="text-base">Could not load your pools</CardTitle>
           <CardDescription>
             {error instanceof Error ? error.message : 'Unexpected error'}
           </CardDescription>
@@ -83,18 +239,19 @@ function MySessionsList() {
     );
   }
 
-  if (sessions.length === 0) {
+  if (pools.length === 0) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">No sessions yet</CardTitle>
+          <CardTitle className="text-base">No pools yet</CardTitle>
           <CardDescription>
-            Host a new project session to start recruiting collaborators.
+            Launch a new project pool to bring builders together around what
+            your build needs.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild size="sm">
-            <Link to="/sessions/new">Host a session</Link>
+            <Link to="/pools/new">Launch a Pool</Link>
           </Button>
         </CardContent>
       </Card>
@@ -103,8 +260,8 @@ function MySessionsList() {
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {sessions.map((session) => (
-        <SessionCard key={session.id} session={session} />
+      {pools.map((pool) => (
+        <SessionCard key={pool.id} session={pool} />
       ))}
     </div>
   );
@@ -143,20 +300,23 @@ export function SessionsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Project Sessions
+            Project Pools
           </h1>
           <p className="text-muted-foreground text-sm">
-            Discover ongoing student builds or host your own project session.
+            Bring builders together around what a project needs—join an active
+            pool or launch your own.
           </p>
         </div>
 
         <Button asChild>
-          <Link to="/sessions/new">
+          <Link to="/pools/new">
             <Plus className="size-4" />
-            Host a session
+            Launch a Pool
           </Link>
         </Button>
       </div>
+
+      {clerkConfigured && <ClerkCompletedPoolsPrompt />}
 
       {clerkConfigured && (
         <div className="flex items-center gap-2 border-b pb-3">
@@ -166,7 +326,7 @@ export function SessionsPage() {
             variant={activeTab === 'all' ? 'default' : 'ghost'}
             onClick={() => setActiveTab('all')}
           >
-            All Sessions
+            All Pools
           </Button>
           <Button
             type="button"
@@ -174,13 +334,13 @@ export function SessionsPage() {
             variant={activeTab === 'mine' ? 'default' : 'ghost'}
             onClick={() => setActiveTab('mine')}
           >
-            My Sessions
+            My Pools
           </Button>
         </div>
       )}
 
       {activeTab === 'mine' && clerkConfigured ? (
-        <MySessionsList />
+        <MyPoolsList />
       ) : (
         <div className="space-y-6">
           <SessionFilters
@@ -203,17 +363,17 @@ export function SessionsPage() {
           />
 
           {isPending ? (
-            <SessionGridSkeleton />
+            <PoolGridSkeleton />
           ) : isError || !data ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  Unable to load sessions
+                  Unable to load pools
                 </CardTitle>
                 <CardDescription>
                   {error instanceof Error
                     ? error.message
-                    : 'Could not reach the sessions API.'}
+                    : 'Could not reach the pools API.'}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -231,10 +391,10 @@ export function SessionsPage() {
           ) : data.items.length === 0 ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">No matching sessions</CardTitle>
+                <CardTitle className="text-base">No matching pools</CardTitle>
                 <CardDescription>
-                  Try clearing your filters or be the first to host a project
-                  session.
+                  Try clearing your filters or be the first to launch a project
+                  pool.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap gap-2">
@@ -242,15 +402,15 @@ export function SessionsPage() {
                   Reset filters
                 </Button>
                 <Button asChild size="sm">
-                  <Link to="/sessions/new">Host a session</Link>
+                  <Link to="/pools/new">Launch a Pool</Link>
                 </Button>
               </CardContent>
             </Card>
           ) : (
             <>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {data.items.map((session) => (
-                  <SessionCard key={session.id} session={session} />
+                {data.items.map((pool) => (
+                  <SessionCard key={pool.id} session={pool} />
                 ))}
               </div>
 

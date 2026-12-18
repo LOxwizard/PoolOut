@@ -11,7 +11,7 @@ const STATUS_META: Record<
 > = {
   open: { label: 'Open', variant: 'default' },
   'in-progress': { label: 'In Progress', variant: 'secondary' },
-  closed: { label: 'Closed', variant: 'outline' },
+  closed: { label: 'Completed', variant: 'outline' },
 };
 
 export function SessionStatusBadge({ status }: SessionStatusBadgeProps) {
