@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { CreateSessionPage } from '@/pages/CreateSessionPage';
+import { FeedPage } from '@/pages/FeedPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -17,6 +18,7 @@ export function AppRouter() {
       <AppShell>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/feed" element={<FeedPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
           <Route
             path="/sessions/new"

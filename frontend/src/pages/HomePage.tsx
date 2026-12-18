@@ -69,6 +69,9 @@ export function HomePage() {
             </Link>
           </Button>
           <Button asChild variant="outline">
+            <Link to="/feed">Explore feed</Link>
+          </Button>
+          <Button asChild variant="outline">
             <Link to="/sessions/new">Host a session</Link>
           </Button>
         </div>

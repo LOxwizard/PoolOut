@@ -20,6 +20,7 @@ import {
   useUpdateSession,
 } from '@/features/sessions/sessionApi';
 import type { SessionFormValues } from '@/features/sessions/sessionSchema';
+import { SessionUpdatesSection } from '@/features/updates/SessionUpdatesSection';
 import type { SessionDto, SessionStatus } from '@/types/session';
 
 function LeadControls({
@@ -322,6 +323,8 @@ export function SessionDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <SessionUpdatesSection session={session} />
     </div>
   );
 }

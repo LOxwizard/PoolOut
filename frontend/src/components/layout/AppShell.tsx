@@ -26,7 +26,7 @@ export interface AppShellProps {
 const NAV_ITEMS = [
   { label: 'Overview', to: '/' },
   { label: 'Sessions', to: '/sessions' },
-  { label: 'Feed', to: '/' },
+  { label: 'Feed', to: '/feed' },
   { label: 'Chat', to: '/' },
   { label: 'Profile', to: '/profile' },
 ] as const;
