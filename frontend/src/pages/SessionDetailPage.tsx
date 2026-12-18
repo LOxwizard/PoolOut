@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { hasClerkPublishableKey } from '@/features/auth/clerkConfig';
+import { SessionRequestsSection } from '@/features/collaborations/SessionRequestsSection';
 import { useCurrentUser } from '@/features/profile/profileApi';
 import { SessionForm } from '@/features/sessions/SessionForm';
 import { SessionStatusBadge } from '@/features/sessions/SessionStatusBadge';
@@ -323,6 +324,8 @@ export function SessionDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <SessionRequestsSection session={session} />
 
       <SessionUpdatesSection session={session} />
     </div>

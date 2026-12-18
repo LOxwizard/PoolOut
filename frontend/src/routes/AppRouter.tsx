@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { RequireAuth } from '@/features/auth/RequireAuth';
+import { CollaborationsPage } from '@/pages/CollaborationsPage';
 import { CreateSessionPage } from '@/pages/CreateSessionPage';
 import { FeedPage } from '@/pages/FeedPage';
 import { HomePage } from '@/pages/HomePage';
@@ -29,6 +30,14 @@ export function AppRouter() {
             }
           />
           <Route path="/sessions/:id" element={<SessionDetailPage />} />
+          <Route
+            path="/collaborations"
+            element={
+              <RequireAuth>
+                <CollaborationsPage />
+              </RequireAuth>
+            }
+          />
           <Route path="/sign-in/*" element={<SignInPage />} />
           <Route path="/sign-up/*" element={<SignUpPage />} />
           <Route
