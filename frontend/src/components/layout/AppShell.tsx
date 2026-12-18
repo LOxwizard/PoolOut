@@ -28,7 +28,7 @@ const NAV_ITEMS = [
   { label: 'Sessions', to: '/sessions' },
   { label: 'Feed', to: '/feed' },
   { label: 'Requests', to: '/collaborations' },
-  { label: 'Chat', to: '/' },
+  { label: 'Chat', to: '/chat' },
   { label: 'Profile', to: '/profile' },
 ] as const;
 

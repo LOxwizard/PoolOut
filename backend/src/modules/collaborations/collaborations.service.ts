@@ -1,4 +1,5 @@
 import { AppError } from '../../utils/AppError';
+import { ensureSessionChatRoomForParticipants } from '../chat/chat.service';
 import { ProjectSessionModel } from '../sessions/sessions.model';
 import {
   CollaborationRequestModel,
@@ -257,6 +258,10 @@ export async function respondToCollaborationRequest(
     await ProjectSessionModel.findByIdAndUpdate(existing.sessionId, {
       $addToSet: { collaborators: existing.applicantId },
     });
+    await ensureSessionChatRoomForParticipants(
+      existing.sessionId.toString(),
+      [session.leadId.toString(), existing.applicantId.toString()]
+    );
   }
 
   return toCollaborationDto(updated);

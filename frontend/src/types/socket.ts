@@ -1,7 +1,10 @@
+import type { SessionMemberSummary } from '@/types/session';
+
 export interface ChatMessageDto {
   id: string;
   roomId: string;
   senderId: string;
+  sender?: SessionMemberSummary;
   content: string;
   createdAt: string;
 }

@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { RequireAuth } from '@/features/auth/RequireAuth';
+import { ChatPage } from '@/pages/ChatPage';
 import { CollaborationsPage } from '@/pages/CollaborationsPage';
 import { CreateSessionPage } from '@/pages/CreateSessionPage';
 import { FeedPage } from '@/pages/FeedPage';
@@ -35,6 +36,14 @@ export function AppRouter() {
             element={
               <RequireAuth>
                 <CollaborationsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/chat"
+            element={
+              <RequireAuth>
+                <ChatPage />
               </RequireAuth>
             }
           />

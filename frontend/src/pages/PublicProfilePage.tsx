@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { MessageStudentButton } from '@/features/chat/OpenChatActions';
 import { PublicProfileCard } from '@/features/profile/PublicProfileCard';
 import { usePublicUser } from '@/features/profile/profileApi';
 
@@ -41,6 +42,9 @@ export function PublicProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
+      <div className="flex justify-end">
+        <MessageStudentButton recipientId={profile.id} />
+      </div>
       <PublicProfileCard profile={profile} />
     </div>
   );

@@ -2,15 +2,11 @@ import type { Server as HttpServer } from 'node:http';
 import { verifyToken } from '@clerk/express';
 import { Server, type Socket } from 'socket.io';
 import { env } from '../config/env';
+import type { ChatMessageDto } from '../modules/chat/chat.model';
 import { findOrCreateUserByClerkId } from '../modules/users/users.service';
+import { registerChatHandlers } from './chatHandlers';
 
-export interface ChatMessageDto {
-  id: string;
-  roomId: string;
-  senderId: string;
-  content: string;
-  createdAt: string;
-}
+export type { ChatMessageDto };
 
 export interface SocketErrorPayload {
   code: string;
@@ -134,6 +130,8 @@ export function initSocketServer(httpServer: HttpServer): TypedSocketServer {
     console.info(
       `[socket] Client connected (socketId=${socket.id}, clerkUserId=${socket.data.clerkUserId})`
     );
+
+    registerChatHandlers(io, socket);
 
     socket.on('disconnect', (reason) => {
       console.info(

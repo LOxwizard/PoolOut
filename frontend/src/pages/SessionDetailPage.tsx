@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { hasClerkPublishableKey } from '@/features/auth/clerkConfig';
+import { SessionChatButton } from '@/features/chat/OpenChatActions';
 import { SessionRequestsSection } from '@/features/collaborations/SessionRequestsSection';
 import { useCurrentUser } from '@/features/profile/profileApi';
 import { SessionForm } from '@/features/sessions/SessionForm';
@@ -202,12 +203,15 @@ export function SessionDetailPage() {
           </Link>
         </Button>
 
-        {clerkConfigured && (
-          <LeadControls
-            session={session}
-            onStartEdit={() => setIsEditing(true)}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <SessionChatButton session={session} />
+          {clerkConfigured && (
+            <LeadControls
+              session={session}
+              onStartEdit={() => setIsEditing(true)}
+            />
+          )}
+        </div>
       </div>
 
       <Card>

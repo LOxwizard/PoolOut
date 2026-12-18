@@ -1,6 +1,7 @@
 import { AppError } from '../../utils/AppError';
 import type { PaginationMeta } from '../../utils/apiResponse';
 import { escapeRegex, normalizeUniqueTags } from '../../utils/commonSchemas';
+import { ensureSessionChatRoomForParticipants } from '../chat/chat.service';
 import {
   type PopulatedSessionLean,
   ProjectSessionModel,
@@ -128,6 +129,8 @@ export async function createSession(
       'Failed to load newly created session'
     );
   }
+
+  await ensureSessionChatRoomForParticipants(created._id.toString(), [leadId]);
 
   return toSessionDto(populated);
 }
