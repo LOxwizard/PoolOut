@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PoolOutLogo } from '@/components/brand/PoolOutLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -109,13 +110,16 @@ export function HomePage() {
 
         <div className="relative z-10 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Badge
-              variant="secondary"
-              className="border-border/80 bg-background/70 gap-1.5 px-3 py-1 text-xs font-medium backdrop-blur-xs"
-            >
-              <Sparkles className="size-3.5 text-sky-300" />
-              Where builders pool skills around shared goals
-            </Badge>
+            <div className="flex flex-wrap items-center gap-3">
+              <PoolOutLogo size="lg" />
+              <Badge
+                variant="secondary"
+                className="border-border/80 bg-background/70 gap-1.5 px-3 py-1 text-xs font-medium backdrop-blur-xs"
+              >
+                <Sparkles className="size-3.5 text-sky-300" />
+                Where builders pool skills around shared goals
+              </Badge>
+            </div>
 
             <div className="border-border/70 bg-background/70 flex items-center gap-2 rounded-full border px-3 py-1 text-xs backdrop-blur-xs">
               <span

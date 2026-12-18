@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="frontend/public/logo.svg" alt="PoolOut Logo" width="72" height="72" />
+</p>
+
 # PoolOut
 
-A web platform for engineering students to host projects as **Sessions**, log updates to a shared **Feed**, build **portfolio profiles & mutual connections**, discover peers via the **Network directory**, and collaborate in **real-time chat**.
+A web platform for engineering students to launch projects as **Pools**, log updates to a shared **Feed**, build **portfolio profiles & mutual connections**, discover peers via the **Network directory**, and collaborate in **real-time chat**.
 
 ## Repository Layout
 

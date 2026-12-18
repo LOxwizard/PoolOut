@@ -1,4 +1,5 @@
 import { SignUp } from "@clerk/react";
+import { PoolOutLogo } from '@/components/brand/PoolOutLogo';
 import {
   Card,
   CardContent,
@@ -29,7 +30,13 @@ export function SignUpPage() {
   }
 
   return (
-    <div className="flex justify-center py-8">
+    <div className="flex flex-col items-center gap-6 py-8">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <PoolOutLogo size="lg" showWordmark />
+        <p className="text-muted-foreground text-xs">
+          Join PoolOut to launch pools, connect, and ship together.
+        </p>
+      </div>
       <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" />
     </div>
   );

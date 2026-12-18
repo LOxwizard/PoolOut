@@ -1,7 +1,8 @@
 import { Show, SignInButton, UserButton } from "@clerk/react";
-import { Menu, Waves } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { PoolOutLogo } from '@/components/brand/PoolOutLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -67,12 +68,9 @@ export function AppShell({ children }: AppShellProps) {
           <div className="flex items-center gap-6">
             <Link
               to="/"
-              className="group flex items-center gap-2.5 text-base font-semibold tracking-tight"
+              className="group transition-opacity hover:opacity-90"
             >
-              <span className="border-border/80 bg-secondary/80 text-foreground group-hover:border-primary/40 flex size-8 items-center justify-center rounded-lg border shadow-xs transition-colors">
-                <Waves className="size-4" />
-              </span>
-              <span className="tracking-tight">PoolOut</span>
+              <PoolOutLogo size="md" showWordmark />
             </Link>
 
             <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
@@ -114,7 +112,9 @@ export function AppShell({ children }: AppShellProps) {
               </SheetTrigger>
               <SheetContent side="right">
                 <SheetHeader>
-                  <SheetTitle>PoolOut Navigation</SheetTitle>
+                  <SheetTitle className="flex items-center">
+                    <PoolOutLogo size="sm" showWordmark />
+                  </SheetTitle>
                 </SheetHeader>
                 <nav
                   aria-label="Mobile"
