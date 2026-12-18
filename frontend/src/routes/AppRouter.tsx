@@ -1,10 +1,13 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { RequireAuth } from '@/features/auth/RequireAuth';
+import { CreateSessionPage } from '@/pages/CreateSessionPage';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { PublicProfilePage } from '@/pages/PublicProfilePage';
+import { SessionDetailPage } from '@/pages/SessionDetailPage';
+import { SessionsPage } from '@/pages/SessionsPage';
 import { SignInPage } from '@/pages/SignInPage';
 import { SignUpPage } from '@/pages/SignUpPage';
 
@@ -14,6 +17,16 @@ export function AppRouter() {
       <AppShell>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/sessions" element={<SessionsPage />} />
+          <Route
+            path="/sessions/new"
+            element={
+              <RequireAuth>
+                <CreateSessionPage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/sessions/:id" element={<SessionDetailPage />} />
           <Route path="/sign-in/*" element={<SignInPage />} />
           <Route path="/sign-up/*" element={<SignUpPage />} />
           <Route

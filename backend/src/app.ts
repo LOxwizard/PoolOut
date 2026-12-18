@@ -5,6 +5,7 @@ import { getDbStatus } from './config/db';
 import { env } from './config/env';
 import { clerkAuthMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
+import { sessionsRouter } from './modules/sessions/sessions.routes';
 import { usersRouter } from './modules/users/users.routes';
 import { AppError } from './utils/AppError';
 import { sendSuccess } from './utils/apiResponse';
@@ -31,6 +32,7 @@ export function createApp(): Express {
   });
 
   app.use('/api/users', usersRouter);
+  app.use('/api/sessions', sessionsRouter);
 
   app.use((req, _res, next) => {
     next(

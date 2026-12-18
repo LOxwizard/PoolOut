@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Activity, Layers, MessageSquare, Users } from 'lucide-react';
+import { Activity, ArrowRight, Layers, MessageSquare, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -60,6 +61,17 @@ export function HomePage() {
           dark-theme shadcn/ui primitives, Clerk auth wiring, TanStack Query, and
           typed Socket.IO contracts.
         </p>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Button asChild>
+            <Link to="/sessions">
+              Browse sessions
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/sessions/new">Host a session</Link>
+          </Button>
+        </div>
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
