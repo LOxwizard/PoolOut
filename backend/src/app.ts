@@ -2,7 +2,7 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { getDbStatus } from './config/db';
-import { env } from './config/env';
+import { corsOriginOption } from './config/env';
 import { clerkAuthMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
 import { chatRouter } from './modules/chat/chat.routes';
@@ -20,7 +20,7 @@ export function createApp(): Express {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.FRONTEND_ORIGIN,
+      origin: corsOriginOption,
       credentials: true,
     })
   );

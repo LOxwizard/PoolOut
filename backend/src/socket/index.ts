@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { verifyToken } from '@clerk/express';
 import { Server, type Socket } from 'socket.io';
-import { env } from '../config/env';
+import { corsOriginOption, env } from '../config/env';
 import type { ChatMessageDto } from '../modules/chat/chat.model';
 import { findOrCreateUserByClerkId } from '../modules/users/users.service';
 import { registerChatHandlers } from './chatHandlers';
@@ -91,7 +91,7 @@ function extractHandshakeToken(socket: AuthenticatedSocket): string | null {
 export function initSocketServer(httpServer: HttpServer): TypedSocketServer {
   const io: TypedSocketServer = new Server(httpServer, {
     cors: {
-      origin: env.FRONTEND_ORIGIN,
+      origin: corsOriginOption,
       credentials: true,
     },
   });

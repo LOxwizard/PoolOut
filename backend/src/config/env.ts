@@ -35,4 +35,20 @@ if (!parsedEnv.success) {
 }
 
 export const env = parsedEnv.data;
+
+export const allowedOrigins: string[] = env.FRONTEND_ORIGIN.split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter((origin) => origin.length > 0);
+
+if (allowedOrigins.length === 0) {
+  throw new Error(
+    'Invalid environment configuration: FRONTEND_ORIGIN must include at least one valid origin'
+  );
+}
+
+export const corsOriginOption: string | string[] =
+  allowedOrigins.length === 1 && allowedOrigins[0]
+    ? allowedOrigins[0]
+    : allowedOrigins;
+
 export type Env = typeof env;
