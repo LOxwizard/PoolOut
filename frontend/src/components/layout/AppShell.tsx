@@ -16,6 +16,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { ProfileCompletionBanner } from '@/features/auth/ProfileCompletionBanner';
 import { hasClerkPublishableKey } from '@/features/auth/clerkConfig';
 
 export interface AppShellProps {
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { label: 'Sessions', to: '/' },
   { label: 'Feed', to: '/' },
   { label: 'Chat', to: '/' },
+  { label: 'Profile', to: '/profile' },
 ] as const;
 
 function AuthControls() {
@@ -125,6 +127,7 @@ export function AppShell({ children }: AppShellProps) {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        <ProfileCompletionBanner />
         {children}
       </main>
     </div>

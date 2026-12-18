@@ -2,6 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 import { verifyToken } from '@clerk/express';
 import { Server, type Socket } from 'socket.io';
 import { env } from '../config/env';
+import { findOrCreateUserByClerkId } from '../modules/users/users.service';
 
 export interface ChatMessageDto {
   id: string;
@@ -117,8 +118,11 @@ export function initSocketServer(httpServer: HttpServer): TypedSocketServer {
         return;
       }
 
+      const user = await findOrCreateUserByClerkId(payload.sub);
+
       socket.data.clerkUserId = payload.sub;
       socket.data.sessionId = typeof payload.sid === 'string' ? payload.sid : null;
+      socket.data.userId = user.id;
 
       next();
     } catch {

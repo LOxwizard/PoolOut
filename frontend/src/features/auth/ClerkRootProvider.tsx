@@ -14,7 +14,12 @@ export function ClerkRootProvider({ children }: ClerkRootProviderProps) {
   }
 
   return (
-    <ClerkProvider publishableKey={publishableKey} afterSignOutUrl="/">
+    <ClerkProvider
+      publishableKey={publishableKey}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      afterSignOutUrl="/"
+    >
       {children}
     </ClerkProvider>
   );

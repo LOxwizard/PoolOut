@@ -1,13 +1,13 @@
 import { clerkMiddleware, getAuth } from '@clerk/express';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { env } from '../config/env';
+import { findOrCreateUserByClerkId } from '../modules/users/users.service';
 import { AppError } from '../utils/AppError';
 
 export interface RequestAuthContext {
   clerkUserId: string;
   sessionId: string | null;
-  /** Populated once the local MongoDB User record is lazily synced by the users module. */
-  userId?: string;
+  userId: string;
 }
 
 declare global {
@@ -27,24 +27,31 @@ export const clerkAuthMiddleware: RequestHandler = clerkMiddleware({
   secretKey: env.CLERK_SECRET_KEY,
 });
 
-export const requireAuth: RequestHandler = (
+export const requireAuth: RequestHandler = async (
   req: Request,
   _res: Response,
   next: NextFunction
-): void => {
-  const auth = getAuth(req);
+): Promise<void> => {
+  try {
+    const auth = getAuth(req);
 
-  if (!auth.userId) {
-    next(new AppError(401, 'UNAUTHORIZED', 'Authentication required'));
-    return;
+    if (!auth.userId) {
+      next(new AppError(401, 'UNAUTHORIZED', 'Authentication required'));
+      return;
+    }
+
+    const user = await findOrCreateUserByClerkId(auth.userId);
+
+    req.authContext = {
+      clerkUserId: auth.userId,
+      sessionId: auth.sessionId ?? null,
+      userId: user.id,
+    };
+
+    next();
+  } catch (error) {
+    next(error);
   }
-
-  req.authContext = {
-    clerkUserId: auth.userId,
-    sessionId: auth.sessionId ?? null,
-  };
-
-  next();
 };
 
 export function getAuthContext(req: Request): RequestAuthContext {
